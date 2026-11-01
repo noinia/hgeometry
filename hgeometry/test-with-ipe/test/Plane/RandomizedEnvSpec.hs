@@ -89,35 +89,10 @@ instance Arbitrary Queries where
       shrinkSt p = mapMaybe (NonEmpty.nonEmpty . NonEmpty.filter p) . shrink
 
 
-
 -- | Make sure that we indeed generate points inside the triangle.
 testBarrycentric :: Spec
 testBarrycentric = prop "test barrycentric" $
                      \(Queries t pts) -> all (`intersects` t) pts
-
---------------------------------------------------------------------------------
-
-
---------------------------------------------------------------------------------
--- Move to Ipe.Draw
-
---------------------------------------------------------------------------------
-
-
-
-
---------------------------------------------------------------------------------
-
-
-
---------------------------------------------------------------------------------
-
-
-
-
-
-
---------------------------------------------------------------------------------
 
 -- | Generates arbitary points in a triangle
 arbitraryPointsInTriangle   :: Triangle (Point 2 R) -> Gen [Point 2 R]
@@ -239,12 +214,13 @@ instance ( Point_ point 2 r, Num r, Ord r
 --------------------------------------------------------------------------------
 
 spec :: Spec
-spec = describe "RandomizedEnvSpec" $ do
-         missing
-         -- testBug
-         -- coneCovers
-         -- findMissingEdgeTest
+spec = describe "Lower envelope tests" $ do
+         bruteForceSpec
+         randomizedSameAsBruteForce
 
+bruteForceSpec :: Spec
+bruteForceSpec = describe "Brute force related tests" $ do
+         missing
          verifyCellProperties
          testBarrycentric
          voronoiSpec
@@ -296,7 +272,6 @@ spec = describe "RandomizedEnvSpec" $ do
                               | q <- toList queries
                               ]
 
-           randomizedSameAsBruteForce
 
          lowest
 
@@ -361,13 +336,7 @@ verifyCellProperties = describe "verifying cell properties" $ do
 
                     ) env
 
-
--- findMissingEdgeTest :: Spec
--- findMissingEdgeTest = it "find missing edge" $
---                       findMissingEdge (\u v -> u > v) 0 (NonEmpty.fromList [1..5])
---                       `shouldBe`
---                       Just (0,[1..4],5)
-
+voronoiClosest :: Spec
 voronoiClosest = prop "brute force voronoi diagram; covers all points" $
              \(Input3 sites' :: Input3 (Point 2 R)) (Queries domain queries) ->
                let sites = assignColors sites'
