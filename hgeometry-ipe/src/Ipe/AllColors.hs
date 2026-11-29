@@ -12,6 +12,10 @@ module Ipe.AllColors
   , cssExtraColors
 
   , rgb
+  , rgbValued
+
+  , bettinaColors
+  , bettinaBlue, bettinaGreen, bettinaYellow, bettinaRed
   ) where
 
 import qualified Data.Map as Map
@@ -50,7 +54,8 @@ namedSet = Set.mapMonotonic named . Map.keysSet
 -- | Defines all colors with their RGB value as defined in the colors.isy style file that
 -- comes with ipe
 allColors :: Fractional r => Map.Map Text (IpeValue (RGB r))
-allColors = allColorsWith $ \r g b -> Valued (RGB (realToFrac r) (realToFrac g) (realToFrac b))
+allColors = allColorsWith rgbValued
+
 
 -- TODO: create versions that filter out the many grays and the colors
 
@@ -911,3 +916,21 @@ cssExtraColors = Valued <$> Map.fromList
 -- | Given three values in the range [0..255], construct an appropriate IpeColor
 rgb       :: Fractional r => Int -> Int -> Int -> IpeColor r
 rgb r g b = IpeColor $ Valued ((\x -> fromIntegral x / 255) <$> RGB r g b)
+
+
+-- | The bettina colors
+bettinaColors :: Fractional r => Map.Map Text (IpeColor r)
+bettinaColors = Map.fromList [ ("Bettina blue"  , bettinaBlue)
+                             , ("Bettina green" , bettinaGreen)
+                             , ("Bettina yellow", bettinaYellow)
+                             , ("Bettina red"   , bettinaRed)
+                             ]
+
+bettinaBlue, bettinaGreen, bettinaYellow, bettinaRed :: Fractional r => IpeColor r
+bettinaBlue   = IpeColor $ rgbValued 0 0.4 0.796
+bettinaGreen  = IpeColor $ rgbValued 0.282 0.557 0
+bettinaYellow = IpeColor $ rgbValued 1 0.604 0
+bettinaRed    = IpeColor $ rgbValued 0.836 0 0.289
+
+rgbValued       :: Fractional r => Rational -> Rational -> Rational -> IpeValue (RGB r)
+rgbValued r g b = Valued (RGB (realToFrac r) (realToFrac g) (realToFrac b))
