@@ -58,12 +58,11 @@ import           Data.Semigroup (Endo)
 import qualified Data.Set as Set
 import           Data.Text (Text)
 import           GHC.Generics (Generic)
-import           Ipe.Attributes hiding (Matrix)
+import           Ipe.Attributes
 import           Ipe.Content
 import           Ipe.Layer
 import           Ipe.Literal
 import           Text.XML.Expat.Tree (Node)
-import           Control.Lens.Extras(is)
 
 --------------------------------------------------------------------------------
 
