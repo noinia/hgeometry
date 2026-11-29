@@ -13,14 +13,14 @@ import HGeometry.Ext
 import HGeometry.Instances ()
 import HGeometry.Kernel.Test.Box
 import HGeometry.Kernel
-import HGeometry.Intersection
+import HGeometry.Intersection()
 import HGeometry.Polygon.Class
 import HGeometry.Polygon.Convex
 import HGeometry.Polygon.Convex.MinkowskiSum
 import HGeometry.Polygon.Convex.Random
 import HGeometry.Polygon.Instances ()
 import HGeometry.Polygon.Simple
-import HGeometry.Transformation
+-- import HGeometry.Transformation
 import System.Random.Stateful
 import Test.Hspec
 import Test.Hspec.QuickCheck
