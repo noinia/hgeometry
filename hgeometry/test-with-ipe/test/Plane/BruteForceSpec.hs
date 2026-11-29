@@ -213,7 +213,7 @@ instance ( Point_ point 2 r, Num r, Ord r
 --------------------------------------------------------------------------------
 
 spec :: Spec
-spec = describe "Lower envelope tests" $ do
+spec = describe "Brute Force Lower envelope tests" $ do
          bruteForceSpec
 
 bruteForceSpec :: Spec

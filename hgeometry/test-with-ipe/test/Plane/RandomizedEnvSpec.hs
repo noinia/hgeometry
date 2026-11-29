@@ -26,7 +26,7 @@ import           Data.List (sort)
 import           Data.Foldable (Foldable(..))
 import           HGeometry.Kernel
 import           Plane.BruteForce
-import           Plane.BruteForceSpec
+import           Plane.BruteForceSpec(drawVD, verticesOf)
 import           Plane.Sample
 import           Test.Hspec
 import           Test.Hspec.QuickCheck
@@ -71,6 +71,7 @@ import           Plane.Voronoi
 
 spec :: Spec
 spec = describe "Lower envelope tests" $ do
+         voronoiSpec
          randomizedSameAsBruteForce
 
 --------------------------------------------------------------------------------
@@ -106,3 +107,47 @@ randomizedSameAsBruteForce = describe "randomized same as brute force" $ do
         verticesOf (Randomized.verticesIn 0 gen domain planes)
         ===
         verticesOf (bruteForceVerticesIn domain planes)
+
+--------------------------------------------------------------------------------
+
+-- TODO: It may be that we have to create separate output files for the randomized one
+-- as it produces its results in a different order from the brute force one.
+
+voronoiSpec :: Spec
+voronoiSpec = describe "Voronoi specs" $ do
+                testIpe [osp|trivial.ipe|]
+                        [osp|trivial_out|]
+                testIpe [osp|simplest.ipe|]
+                        [osp|simplest_out|]
+                testIpe [osp|simpler.ipe|]
+                        [osp|simpler_out|]
+                testIpe [osp|simple.ipe|]
+                        [osp|simple_out|]
+                testIpe [osp|simple1.ipe|]
+                        [osp|simple1_out|]
+                testIpe [osp|foo.ipe|]
+                        [osp|foo_randomized_out|]
+
+testIpe            :: OsPath -> OsPath -> Spec
+testIpe inFp outFp = do
+    (points, domain) <- runIO $ do
+        inFp' <- getDataFileName ([osp|test-with-ipe/VoronoiDiagram/|] <> inFp)
+        (points' :: NonEmpty (Point 2 R :+ _))   <- NonEmpty.fromList <$> readAllFrom inFp'
+        (domain' :: Triangle (Point 2 R) :+ _):_ <- readAllFrom inFp'
+        pure (points'&mapped.extra %~ fromMaybe blue . (^.stroke)
+             ,domain'^.core)
+
+    let seed = 1234
+        gen = mkStdGen seed
+        vd = voronoiDiagramIn' gen     domain points
+        out = concat [ [iO $ defIO domain &layer ?~  "domain" ]
+                     , drawVD vd
+                     , [ iO $ defIO p &stroke     ?~ c
+                                      &layer      ?~ "sites"
+                                      &symbolSize ?~ IpeSize (Named "normal")
+                       | p :+ c <- toList points
+                       ]
+                     ]
+    goldenWith [osp|data/test-with-ipe/VoronoiDiagram/new/|]
+               (ipeFileGolden { name = outFp })
+               (addStyleSheet opacitiesStyle $ singlePageFromContent out)
