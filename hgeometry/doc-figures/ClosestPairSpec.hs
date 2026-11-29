@@ -16,7 +16,7 @@ import Data.Foldable
 import HGeometry.Miso.Svg.Draw
 import Control.Lens
 import Ipe.Color
-import Ipe.AllColors
+import qualified Ipe.AllColors as Ipe
 import Ipe.Attributes
 
 --------------------------------------------------------------------------------
@@ -55,3 +55,12 @@ canvas = staticCanvas 240 200
 
 colorOf p | p `elem` [s,t] = bettinaBlue
           | otherwise      = black
+
+
+bettinaBlue = toSVGRange <$> Ipe.bettinaBlue
+bettinaRed  = toSVGRange <$> Ipe.bettinaRed
+-- bettinaYellow  = toSVGRange <$> Ipe.bettinaYellow
+-- bettinaGreen  = toSVGRange <$> Ipe.bettinaGreen
+
+toSVGRange :: R -> R
+toSVGRange = fromIntegral . floor @_ @Int . (* 255)

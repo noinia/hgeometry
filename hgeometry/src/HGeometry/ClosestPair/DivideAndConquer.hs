@@ -41,6 +41,9 @@ import           HGeometry.Vector.NonEmpty.Util ()
 --
 -- pre: input contains at least two points
 --
+-- The closest pair among the input points shown in blue (and connected by a line segment)
+-- ![example](docs/doc-figures/closestPair.svg)
+--
 -- running time: \(O(n \log n)\)
 closestPair :: ( Ord r, Num r, Point_ point 2 r, Foldable1 f)
             => f point -> Vector 2 point
