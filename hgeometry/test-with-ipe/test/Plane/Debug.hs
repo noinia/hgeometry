@@ -1,3 +1,5 @@
+{-# OPTIONS_GHC -Wno-deprecations #-}
+-- set the above option, since I'm using pTraceOpt / pTraceStackOpt and I don't want the warning.
 module Plane.Debug
   ( traceShow
   , traceShowWith
