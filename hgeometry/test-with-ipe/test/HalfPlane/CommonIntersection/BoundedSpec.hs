@@ -4,6 +4,7 @@
 module HalfPlane.CommonIntersection.BoundedSpec
   where
 
+import           Data.Maybe(fromJust)
 import           Test.Util
 import           HGeometry.Sign
 import           HGeometry.HalfSpace
@@ -145,7 +146,7 @@ mainx = writeIpeFile [osp|/tmp/out.ipe|] . addStyleSheet opacitiesStyle . single
                                     ] inters
                     ]
   where
-    Just inters = test
+    inters = fromJust test
 
 
 theBug = prop "theBug " $ do
@@ -185,8 +186,8 @@ blah = do
                     ]
   where
     allHs = toNonEmpty (intersectingHalfPlanes t) <> hs
-    Just inters = boundedCommonIntersection allHs
-    Just tri    = boundedCommonIntersection (toNonEmpty (intersectingHalfPlanes @(VerticalOrLineEQ R) t))
+    inters = fromJust $ boundedCommonIntersection allHs
+    tri    = fromJust $ boundedCommonIntersection (toNonEmpty (intersectingHalfPlanes @(VerticalOrLineEQ R) t))
     t  :: Triangle (Point 2 R)
     t  = Triangle (Point2 0 2) (Point2 1 0) (Point2 0 0.5)
     hs = NonEmpty.fromList
@@ -276,7 +277,7 @@ oldBug = do
 
   where
     t  = Triangle ( Point2 5 6 ) ( Point2 ( -1 ) 2 ) ( Point2 0 ( -6 ) )
-    Just inters = boundedCommonIntersection (triHs <> hs)
+    inters = fromJust $ boundedCommonIntersection (triHs <> hs)
 
     triHs = NonEmpty.fromList
       [HalfSpace Negative ( NonVertical ( LineEQ 0.66666 2.66666 ) ) :+ Nothing
