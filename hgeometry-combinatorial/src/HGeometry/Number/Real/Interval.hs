@@ -72,11 +72,14 @@ instance (Num r, Ord r) => Num (IntervalReal r) where
   fromInteger i    = IR (fromInteger i) (fromInteger i)
   negate (IR ix x) = IR (negate ix) (negate x)
 
-instance (Fractional r, Ord r) => Fractional (IntervalReal r) where
+instance (Fractional r, Real r, Ord r) => Fractional (IntervalReal r) where
   fromRational x = IR (fromRational x) (fromRational x)
-  (IR ix x) / (IR iy y) = IR (ix / iy) (x / y)
+  (IR ix x) / (IR iy y)
+      | iy `contains` 0 = IR (ix / realToFrac y) (x / y)
+      | otherwise       = IR (ix / iy)           (x / y)
+    where
+      i `contains` q = not $ i `disjoint` (singleton q)
 
--- FIXME: we are potentially dividing by 0 apparently
 
 instance Real r => Real (IntervalReal r) where
   toRational (IR _ x) = toRational x
