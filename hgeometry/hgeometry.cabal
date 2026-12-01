@@ -576,14 +576,14 @@ test-suite with-ipe-hspec-rational
   mixins:
       hgeometry-vector:numtypes (Rational as R)
 
--- test-suite with-ipe-hspec-intervalreal
---   import:           all-setup, ipe-setup, all-quickcheck-setup,
---                     quickcheck-setup, with-ipe-hspec-fractional
---   type:             exitcode-stdio-1.0
---   main-is:          Main.hs
---   hs-source-dirs:   test-with-ipe/test
---   mixins:
---       hgeometry-vector:numtypes (IntervalReal as R)
+test-suite with-ipe-hspec-intervalreal
+  import:           all-setup, ipe-setup, all-quickcheck-setup,
+                    quickcheck-setup, with-ipe-hspec-fractional
+  type:             exitcode-stdio-1.0
+  main-is:          Main.hs
+  hs-source-dirs:   test-with-ipe/test
+  mixins:
+      hgeometry-vector:numtypes (IntervalReal as R)
 
 test-suite doc-figures
   import:           all-setup, hgeometry-setup
