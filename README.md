@@ -23,70 +23,74 @@ been implemented, and most likely they can use some improvements.
 
 # HGeometry Packages
 
-HGeometry currently consists of three packages:
-
-* hgeometry-combinatorial,
-
-  which defines the non-geometric (i.e. combinatorial) data types,
-  data structures, and algorithms.
+HGeometry currently consists of several packages, among which
+hgeometry itself contains some of the actually interesting
+computational-geometry algorithms and data structures. The various
+packages are:
 
 * hgeometry,
 
   which defines the actual geometric algorithms and data structures,
   and
 
+* hgeometry-combinatorial,
+
+  which defines the non-geometric (i.e. combinatorial) data types,
+  data structures, and algorithms.
+
 * hgeometry-examples
 
   which defines some examples that showcase using hgeometry.
 
-The hgeometry package itself actually consists of several libraries:
 
-* hgeometry
-
-  The main library that defines the actual algorithms and data
-  structures.
-
-* hgeometry:vector
+* hgeometry-vector
 
   Defines length annotated Vector types and typeclasses. The
   hgeometry-point library depends on this.
 
-* hgeometry:point
+* hgeometry-point
 
   Defines types and typeclasses representing points in space, and
   basic operations on points.
 
-* hgeometry:kernel
+* hgeometry-kernel
 
   Defines other geometric "constant complexity" geometric types and
   primitives. For example lines, halfspaces, line segments, balls,
   circles, rectangles etc.
 
-* hgeometry:polygon
+* hgeometry-polygon
 
   Defines types for representing Polygons, in particular Simple polygons,
   Convex polygons, and polygons with holes, as well as a typeclasses
   that capture some basic operations involving polygons.
 
-* hgeometry:polyLine
+* hgeometry-polyLine
 
   Defines a type for representing PolyLines, as well as a typeclass
   that captures some basic operations of this type.
 
-* hgeometry:spline
+* hgeometry-lineSegmentIntersection
+
+  Defines an efficient line segment intersection algorithm.
+
+* hgeometry-spline
 
   Defines bezier splines.
 
-
-* hgeometry:ipe
+* hgeometry-ipe
 
   Defines functions for reading, writing, and manipulating
   [ipe](http://ipe.otfried.org) files and the geometric objects
   therein.
 
-* hgeometry:svg
+* hgeometry-svg
 
   Defines functions for writing the geometry types to svg files.
+
+*  hgeometry-geojson
+
+  For reading and writing geojson files.
 
 ### Examples
 

@@ -20,10 +20,7 @@ import           HGeometry.Instances ()
 import           HGeometry.Intersection
 import           HGeometry.Matrix
 import           R
-import           HGeometry.Plane.LowerEnvelope.Connected (VertexForm
-                                                           , intersectionPoint
-                                                           , definers
-                                                         )
+import           HGeometry.Plane.LowerEnvelope.Connected (VertexForm)
 import qualified HGeometry.Plane.LowerEnvelope.Connected.BruteForce as BruteForce
 import qualified HGeometry.Plane.LowerEnvelope.Connected.Randomized as Randomized
 import           HGeometry.Vector
@@ -33,7 +30,6 @@ import           Test.Hspec.QuickCheck
 import           Test.QuickCheck
 import           Test.QuickCheck.Instances ()
 
-import           HGeometry.Combinatorial.Util
 import           Debug.Trace
 --------------------------------------------------------------------------------
 
@@ -167,14 +163,14 @@ isLowestAbove = it "isLowestAbove" $
 
                   -- ,Definers (NonVerticalHyperPlane [-1.0,0.0,0.0] :| [NonVerticalHype
 
-foo = let f (a :| [b,c]) = definers (Three a b c)
-      in (f defs0, f defs1)
+-- foo = let f (a :| [b,c]) = definers (Three a b c)
+--       in (f defs0, f defs1)
 
 -- myDefs = let (a :| [b,c,d]) = buggyPlanes
 --          in intersectionPoint $ Three d b c
 
-myDefs = let (a :| [b,c,d]) = buggyPlanes
-         in definers $ Three d b c
+-- myDefs = let (_ :| [b,c,d]) = buggyPlanes
+--          in definers $ Three d b c
 
 -- rest = let h0 = buggyPlanes ^?! ix 3
 --         in map (definers h0) [NonVerticalHyperPlane $ fromList' [-1.0,0.0,0.0]  -- h

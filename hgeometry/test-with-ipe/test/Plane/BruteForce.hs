@@ -14,7 +14,7 @@ module Plane.BruteForce
   , triangulate
 
 
-  , computeCellIn
+  , computeCellIn, otherPlanes
   ) where
 
 import           HGeometry.Sign
