@@ -27,7 +27,7 @@ import           Plane.BruteForce
 import           Test.Hspec
 import           Test.Hspec.QuickCheck
 import           Test.Hspec.WithTempFile
-import           Test.QuickCheck hiding (Positive, Negative)
+import           Test.QuickCheck hiding (sample, Positive, Negative)
 import           Test.QuickCheck.Instances ()
 import HGeometry.Plane.LowerEnvelope.Connected.BruteForce qualified as Original
 import           R

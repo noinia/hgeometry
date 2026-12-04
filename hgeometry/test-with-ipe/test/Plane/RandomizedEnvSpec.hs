@@ -30,7 +30,7 @@ import           HGeometry.Ext
 import           Ipe.Color
 import           Test.Util
 import           Plane.Voronoi
-
+import           Test.Common()
 --------------------------------------------------------------------------------
 
 spec :: Spec

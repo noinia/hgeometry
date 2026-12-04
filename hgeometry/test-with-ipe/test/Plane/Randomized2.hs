@@ -18,7 +18,6 @@ import           System.Random
 import           Control.Lens hiding (Prism, Prism')
 import           Data.Foldable1
 import           Data.List.NonEmpty (NonEmpty(..))
-import qualified Data.List.NonEmpty as NonEmpty
 import           Plane.BruteForce
 import           Plane.Sample
 import           Prelude hiding (filter)
@@ -27,7 +26,7 @@ import           Data.Map.Monoidal (MonoidalMap)
 
 import           System.IO.Unsafe (unsafePerformIO)
 import           Debug.Trace
-import           Ipe
+import           Ipe hiding (depth)
 import           Ipe.Draw
 import           Ipe.Color
 
@@ -130,8 +129,8 @@ type V r plane = OriginalOrExtra (EnvVertex r plane :+ (Bool, Set plane))
 
 type Prism'' r plane = Triangle (V r plane)
 
-type BoundedLowerEnvelope'' r plane =
-  MonoidalMap plane (ConvexPolygon (V r plane))
+-- type BoundedLowerEnvelope'' r plane =
+--   MonoidalMap plane (ConvexPolygon (V r plane))
 
 -- | Triangulated lower envelope; with conflict lists
 type TriangulatedLowerEnvelope'' r plane =
@@ -368,7 +367,7 @@ debugDraw str env = unsafePerformIO $ do
                        printAsIpeSelection (foldMap draw' $ zip colors $ toList env)
                        pure env
   where
-    draw' (color, prisms) = foldMap (\tri -> draw @(Ipe r) [fill ?~ color ] (foo tri)
+    draw' (color, prisms) = foldMap (draw @(Ipe r) [fill ?~ color ] . foo
                                     ) prisms
 
     colors = basicNamedColors

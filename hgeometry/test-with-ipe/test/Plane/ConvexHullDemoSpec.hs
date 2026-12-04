@@ -27,8 +27,7 @@ import           HGeometry.Ext
 import           HGeometry.Duality
 import           Plane.ObjEncoder (writeFile)
 import           Prelude hiding (writeFile)
-
-import Ipe
+import Ipe hiding (path)
 --------------------------------------------------------------------------------
 
 spec :: Spec
