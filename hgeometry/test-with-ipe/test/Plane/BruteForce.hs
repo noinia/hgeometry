@@ -46,7 +46,6 @@ import           Witherable
 
 import           HGeometry.Polygon
 import           HGeometry.Point.Either
-import           Plane.Debug
 
 
 --------------------------------------------------------------------------------
@@ -193,15 +192,18 @@ instance EnvVertex_ vertex r plane => EnvVertex_ (vertex :+ extra) r plane where
   planesOf = planesOf . view core
 
 
-xs <<> ys = case NonEmpty.nonEmpty xs of
-              Nothing  -> ys
-              Just xs' -> xs' <> ys
+-- -- | concat a list and a Non-empty into a NonEmpty
+-- (<<>) :: [a] -> NonEmpty a -> NonEmpty a
+-- xs <<> ys = case NonEmpty.nonEmpty xs of
+--               Nothing  -> ys
+--               Just xs' -> xs' <> ys
 
 
 --------------------------------------------------------------------------------
 
 type HalfPlane r plane = HalfPlaneF (VerticalOrLineEQ r) :+ Maybe plane
 
+mapMaybe'   ::  (a -> Maybe b) -> NonEmpty a -> [b]
 mapMaybe' f = mapMaybe f . NonEmpty.toList
 
 
@@ -308,7 +310,8 @@ fromVertices domain = imapMaybe (computeCellIn domain) . foldMap collect
                -- note: this uses the Foldable instance on EndVertex; which
                -- essentially folds over the planes defining the vertex :)
 
-
+-- | Given a plane h, and a vector of planes, return the other two planes; not h.
+otherPlanes :: Eq plane => plane -> Vector 3 plane -> Vector 2 plane
 otherPlanes h (Vector3 h1 h2 h3)
   | h == h1   = Vector2 h2 h3
   | h == h2   = Vector2 h1 h3

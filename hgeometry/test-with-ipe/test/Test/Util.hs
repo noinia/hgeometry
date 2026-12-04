@@ -5,6 +5,7 @@ module Test.Util
   , NaiveSet(..)
 
   , ipeCounterExample
+  , withIpeSelection
 
   , Input3(..)
   , assignColors
@@ -27,7 +28,6 @@ import           HGeometry.HalfSpace
 import           HGeometry.Intersection
 import           HGeometry.Triangle
 import           GHC.Generics (Generic)
-import           Ipe
 import           Ipe.Color
 import           Test.QuickCheck
 import qualified Data.ByteString.Lazy.Char8 as B

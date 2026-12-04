@@ -64,7 +64,7 @@ instance Coordinate Double
 instance Coordinate Float
 instance Coordinate (Ratio Integer)
 instance Coordinate (RealNumber p)
-instance (Coordinate r, Ord r) => Coordinate (IntervalReal r)
+instance (Coordinate r, Real r, Ord r) => Coordinate (IntervalReal r)
 
 instance ( Coordinate r, Ord r
          , AbsoluteTolerance tol
