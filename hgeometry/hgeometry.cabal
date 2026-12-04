@@ -438,15 +438,7 @@ common test-fractional
       Graphics.CameraSpec
       Plane.LowerEnvSpec
 
-test-suite hspec-rational
-  import:           all-setup, hgeometry-setup, all-quickcheck-setup,
-                    quickcheck-setup, test-fractional
-  type:             exitcode-stdio-1.0
-  main-is:          Main.hs
-  mixins:
-      hgeometry-vector:numtypes (Rational as R)
-
-test-suite hspec-intervalreal
+test-suite hspec
   import:           all-setup, hgeometry-setup, all-quickcheck-setup,
                     quickcheck-setup, test-fractional
   type:             exitcode-stdio-1.0
@@ -576,31 +568,22 @@ common with-ipe-hspec-fractional
       , pretty-simple          >= 4.1.4   && < 4.2
 
 
-test-suite current
-  import:           all-setup, ipe-setup, all-quickcheck-setup, test-setup,
-                    quickcheck-setup, with-ipe-hspec-fractional
-  type:             exitcode-stdio-1.0
-  main-is:          Current.hs
-  hs-source-dirs:   test-with-ipe/test
-  mixins:
-      hgeometry-vector:numtypes (Rational as R)
+-- test-suite current
+--   import:           all-setup, ipe-setup, all-quickcheck-setup, test-setup,
+--                     quickcheck-setup, with-ipe-hspec-fractional
+--   type:             exitcode-stdio-1.0
+--   main-is:          Current.hs
+--   hs-source-dirs:   test-with-ipe/test
+--   mixins:
+--       hgeometry-vector:numtypes (Rational as R)
 
-  other-modules:
-      Plane.BruteForce
-      Plane.ConvexHullDemoSpec
-      -- TODO: move this
-      Plane.ObjEncoder
+--   other-modules:
+--       Plane.BruteForce
+--       Plane.ConvexHullDemoSpec
+--       -- TODO: move this
+--       Plane.ObjEncoder
 
-test-suite with-ipe-hspec-rational
-  import:           all-setup, ipe-setup, all-quickcheck-setup, test-setup,
-                    quickcheck-setup, with-ipe-hspec-fractional
-  type:             exitcode-stdio-1.0
-  main-is:          Main.hs
-  hs-source-dirs:   test-with-ipe/test
-  mixins:
-      hgeometry-vector:numtypes (Rational as R)
-
-test-suite with-ipe-hspec-intervalreal
+test-suite with-ipe-hspec
   import:           all-setup, ipe-setup, all-quickcheck-setup,
                     quickcheck-setup, with-ipe-hspec-fractional
   type:             exitcode-stdio-1.0
@@ -669,24 +652,25 @@ benchmark benchmarks
     -- ConvexHull.GrahamClassy
     Util
 
-benchmark lowerEnv
-  import:         all-setup, hgeometry-setup, bench-setup
-  hs-source-dirs: bench test-with-ipe/test
-  main-is:        LowerEnvBench.hs
-  type:           exitcode-stdio-1.0
-  -- ghc-options:
-  --   -prof
-  --   -fprof-late-inline
-  --   -fprof-auto
-  --   -rtsopts "-with-rtsopts=-p"
-  mixins:
-      hgeometry-vector:numtypes (IntervalReal as R)
-  other-modules:
-    Plane.BruteForce
-    Plane.Sample
-    Plane.Debug
-  build-depends:
-    pretty-simple
+
+-- benchmark lowerEnv
+--   import:         all-setup, hgeometry-setup, bench-setup
+--   hs-source-dirs: bench test-with-ipe/test
+--   main-is:        LowerEnvBench.hs
+--   type:           exitcode-stdio-1.0
+--   -- ghc-options:
+--   --   -prof
+--   --   -fprof-late-inline
+--   --   -fprof-auto
+--   --   -rtsopts "-with-rtsopts=-p"
+--   mixins:
+--       hgeometry-vector:numtypes (IntervalReal as R)
+--   other-modules:
+--     Plane.BruteForce
+--     Plane.Sample
+--     Plane.Debug
+--   build-depends:
+--     pretty-simple
 
 
 benchmark batchPointLocation

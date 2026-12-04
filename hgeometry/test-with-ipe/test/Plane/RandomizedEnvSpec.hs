@@ -4,67 +4,31 @@
 module Plane.RandomizedEnvSpec
   where
 
-import           HGeometry.Polygon.Convex.Internal (verifyConvex)
-import           GHC.Generics (Generic)
-import           Control.Monad
-import           HGeometry.Polygon.Simple.Sample
 import           Prelude hiding (zipWith)
-import           Data.Zip
-import           HGeometry.LineSegment
-import           HGeometry.HalfLine
 import           Data.Maybe
 import           Golden
-import           Data.Bifunctor
-import           Data.Foldable1
-import qualified Data.Set as Set
-import           Data.Ord
 import           Control.Lens hiding (Prism)
 import           System.OsPath
 import           Ipe
 import           System.Random
-import           Data.List (sort)
 import           Data.Foldable (Foldable(..))
 import           HGeometry.Kernel
 import           Plane.BruteForce
 import           Plane.BruteForceSpec(drawVD, verticesOf)
-import           Plane.Sample
 import           Test.Hspec
 import           Test.Hspec.QuickCheck
 import           Test.Hspec.WithTempFile
 import           Test.QuickCheck hiding (Positive, Negative)
 import           Test.QuickCheck.Instances ()
-import HGeometry.Plane.LowerEnvelope.Connected.BruteForce qualified as Original
 import           R
 import           Plane.LowerEnvelopeSpec (MyPlane(..))
 import Data.Set.NonEmpty qualified as NESet
-import           Data.Set (Set)
-import Data.Map qualified as Map
-import Data.Map.Monoidal qualified as MonoidalMap
-import           Data.Map.Monoidal (MonoidalMap)
 import qualified Plane.Randomized2 as Randomized
-import qualified Data.List as List
 import           Data.List.NonEmpty (NonEmpty(..))
 import Data.List.NonEmpty qualified as NonEmpty
 import           HGeometry.Ext
-import           HGeometry.Polygon
-import           HGeometry.Cone
-import           HGeometry.Point.Either
 import           Ipe.Color
-import           HGeometry.Polygon.Simple.PossiblyDegenerate
-import           HGeometry.Intersection
-import           HGeometry.Ipe.Instances
-import           Ipe.AllColors
-import           HGeometry.Plane.LowerEnvelope.Connected.Primitives
-import           Data.Text (Text)
-import           Debug.Pretty.Simple
-import           HGeometry.VoronoiDiagram.ViaLowerEnvelope (pointToPlane)
-import           Debug.Trace
-import           Ipe.Draw
 import           Test.Util
-import           Data.Traversable
-import           System.Random.Stateful
-import           HGeometry.HalfPlane.CommonIntersection.Bounded
-import           Test.Common
 import           Plane.Voronoi
 
 --------------------------------------------------------------------------------
