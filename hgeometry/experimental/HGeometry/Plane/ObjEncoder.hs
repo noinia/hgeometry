@@ -1,4 +1,4 @@
-module Plane.ObjEncoder
+module HGeometry.Plane.ObjEncoder
   ( writeFile
   , encode
   ) where

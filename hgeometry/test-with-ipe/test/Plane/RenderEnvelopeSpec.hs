@@ -33,7 +33,7 @@ import HGeometry.Polygon.Convex.Instances ()
 import HGeometry.Triangle
 import Ipe hiding (pages)
 import Ipe.Color
-import Plane.RenderProps
+import HGeometry.Plane.RenderProps
 import Prelude hiding (zipWith)
 import System.OsPath
 import Test.Hspec

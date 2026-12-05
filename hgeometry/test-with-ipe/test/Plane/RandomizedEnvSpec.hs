@@ -13,7 +13,7 @@ import           Ipe
 import           System.Random
 import           Data.Foldable (Foldable(..))
 import           HGeometry.Kernel
-import           Plane.BruteForce
+import           HGeometry.Plane.BruteForce
 import           Plane.BruteForceSpec(drawVD, verticesOf)
 import           Test.Hspec
 import           Test.Hspec.QuickCheck
@@ -23,13 +23,13 @@ import           Test.QuickCheck.Instances ()
 import           R
 import           Plane.LowerEnvelopeSpec (MyPlane(..))
 import Data.Set.NonEmpty qualified as NESet
-import qualified Plane.Randomized2 as Randomized
+import qualified HGeometry.Plane.Randomized2 as Randomized
 import           Data.List.NonEmpty (NonEmpty(..))
 import Data.List.NonEmpty qualified as NonEmpty
 import           HGeometry.Ext
 import           Ipe.Color
 import           Test.Util
-import           Plane.Voronoi
+import           HGeometry.Plane.Voronoi
 import           Test.Common()
 --------------------------------------------------------------------------------
 

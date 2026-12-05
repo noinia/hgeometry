@@ -6,8 +6,8 @@ import           System.Random
 import           Data.Foldable
 import           Golden
 import           Test.Hspec
-import           Plane.BruteForce
-import           Plane.Randomized2
+import           HGeometry.Plane.BruteForce
+import           HGeometry.Plane.Randomized2
 import           Control.Lens hiding (Prism)
 import           System.OsPath
 import qualified Wavefront
@@ -25,7 +25,7 @@ import           HGeometry.Triangle
 import           HGeometry.Point
 import           HGeometry.Ext
 import           HGeometry.Duality
-import           Plane.ObjEncoder (writeFile)
+import           HGeometry.Plane.ObjEncoder (writeFile)
 import           Prelude hiding (writeFile)
 import Ipe hiding (path)
 --------------------------------------------------------------------------------

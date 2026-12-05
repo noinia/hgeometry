@@ -1,4 +1,4 @@
-module Plane.Sample
+module HGeometry.Plane.Sample
   ( Sample(..)
   , sampleSubset
   ) where

@@ -1,4 +1,4 @@
-module Plane.Randomized2
+module HGeometry.Plane.Randomized2
   ( verticesIn
   , lowerEnvelopeOn'
   ) where
@@ -18,8 +18,8 @@ import           System.Random
 import           Control.Lens hiding (Prism, Prism')
 import           Data.Foldable1
 import           Data.List.NonEmpty (NonEmpty(..))
-import           Plane.BruteForce
-import           Plane.Sample
+import           HGeometry.Plane.BruteForce
+import           HGeometry.Plane.Sample
 import           Prelude hiding (filter)
 import           Data.Map.Monoidal (MonoidalMap)
 

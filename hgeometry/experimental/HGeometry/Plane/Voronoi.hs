@@ -1,4 +1,4 @@
-module Plane.Voronoi
+module HGeometry.Plane.Voronoi
   ( BoundedVoronoiDiagram
   , voronoiDiagramIn
   , voronoiDiagramIn'
@@ -19,9 +19,9 @@ import           HGeometry.Plane
 import           HGeometry.Ext
 import           HGeometry.Intersection
 import           HGeometry.Triangle
-import           Plane.BruteForce(Vertex', EnvVertex, BoundedLowerEnvelope)
-import qualified Plane.BruteForce as BruteForce
-import qualified Plane.Randomized2 as Randomized
+import           HGeometry.Plane.BruteForce(Vertex', EnvVertex, BoundedLowerEnvelope)
+import qualified HGeometry.Plane.BruteForce as BruteForce
+import qualified HGeometry.Plane.Randomized2 as Randomized
 import           HGeometry.VoronoiDiagram.ViaLowerEnvelope (pointToPlane)
 import qualified Data.Set as Set
 import           System.Random

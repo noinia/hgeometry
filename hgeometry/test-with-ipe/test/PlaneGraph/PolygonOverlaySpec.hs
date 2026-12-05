@@ -25,7 +25,7 @@ import HGeometry.Polygon.Convex.Instances ()
 import HGeometry.Polygon.WithHoles
 import Ipe
 import Ipe.Color
-import Plane.RenderProps
+import HGeometry.Plane.RenderProps
 import PlaneGraph.RenderSpec()
 import Prelude hiding (zipWith)
 import System.OsPath

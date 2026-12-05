@@ -23,7 +23,7 @@ import           Ipe
 import           Data.List (sort)
 import           Data.Foldable (Foldable(..))
 import           HGeometry.Kernel
-import           Plane.BruteForce
+import           HGeometry.Plane.BruteForce
 import           Test.Hspec
 import           Test.Hspec.QuickCheck
 import           Test.Hspec.WithTempFile
@@ -45,7 +45,7 @@ import           Ipe.Color
 import           Ipe.AllColors
 import           Debug.Trace
 import           Test.Util
-import           Plane.Voronoi
+import           HGeometry.Plane.Voronoi
 
 --------------------------------------------------------------------------------
 

@@ -1,5 +1,5 @@
 {-# LANGUAGE TemplateHaskell #-}
-module Plane.RenderProps
+module HGeometry.Plane.RenderProps
   ( RenderProps(RenderProps)
   , HasRenderProps(..)
   ) where

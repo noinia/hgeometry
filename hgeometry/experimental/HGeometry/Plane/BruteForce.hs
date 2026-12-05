@@ -1,6 +1,6 @@
 {- HLINT ignore "Use list literal pattern" -}
 {-# LANGUAGE UndecidableInstances #-}
-module Plane.BruteForce
+module HGeometry.Plane.BruteForce
   ( bruteForceVertices, bruteForceVerticesIn
   , lowerEnvelopeOn
   , triangulatedLowerEnvelopeOn
