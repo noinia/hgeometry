@@ -31,6 +31,7 @@ import           Ipe.Color
 import           Test.Util
 import           HGeometry.Plane.Voronoi
 import           Test.Common()
+import System.Environment (withArgs)
 --------------------------------------------------------------------------------
 
 spec :: Spec
@@ -77,6 +78,11 @@ randomizedSameAsBruteForce = describe "randomized same as brute force" $ do
 -- TODO: It may be that we have to create separate output files for the randomized one
 -- as it produces its results in a different order from the brute force one.
 
+-- FIXME: so actually, we should normalize the order in which we write them.
+
+-- >>> length [1,2,4]
+
+
 voronoiSpec :: Spec
 voronoiSpec = describe "Voronoi specs" $ do
                 testIpe [osp|trivial.ipe|]
@@ -115,3 +121,9 @@ testIpe inFp outFp = do
     goldenWith [osp|data/test-with-ipe/VoronoiDiagram/new/|]
                (ipeFileGolden { name = outFp })
                (addStyleSheet opacitiesStyle $ singlePageFromContent out)
+
+
+debug :: IO ()
+debug = withArgs ["--seed", "197949337" ] $
+        hspec $ testIpe [osp|bar.ipe|]
+                        [osp|bar_randomized_out|]

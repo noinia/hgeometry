@@ -50,9 +50,27 @@ lowerEnvelopeOn' gen domain = fromVertices domain . verticesIn 0 gen domain
 -- FIXME: it seems the issue is that we may need to discover vertices that are on the boundary
 -- yet our function discovers only vertices strictly in the interior.
 
--- | Randomized algorithm to compute the vertices of the lower envelope
+
+-- | Test if the query point lies in the domain; meaning either strictly inside it
+-- or on an upper boundary
+inDomain            :: queryPoint -> triangle -> Bool
+q `inDomain` domain = undefined
+
+
+-- TODO: Tag the edges with whether they are the "upper boundary" or the "lower boundary"
+-- tagEdges :: Triangle corner -> Triangle
+
+
+
+-- | Randomized algorithm to compute the vertices of the lower
+-- | envelope in the given triangular domain.
 --
--- we return only the vertices strictly inside the domain
+-- We return a vertex v iff:
+-- - it lies strictly inside the domain, or
+-- - in the interior of an edge bounding the top-side of the domain. (i.e. in the interior of an edge pq for which the domain is locally below or right of the edge).
+--
+-- This makes sure that if we have some existing triangulation, we only report a
+-- vertex once.
 verticesIn               :: forall gen plane corner r.
                             ( Plane_ plane r, Ord r, Fractional r
                             , RandomGen gen
@@ -69,6 +87,8 @@ verticesIn               :: forall gen plane corner r.
 verticesIn depth gen0 domain hs
   | traceShow ("verticesIn",depth, n,domain, hs) False = undefined
   | n <= n0   = bruteForceVerticesIn domain hs
+    -- fIXME: bruteForceVerticesIn should also return the vertices only if ....
+
   | otherwise = lowerEnv $ sampleSubset gen0 r n hs
  where
    n = length hs
@@ -94,6 +114,8 @@ verticesIn depth gen0 domain hs
        report (v :+ (inside', cl))
          = -- traceShowWith ("report",inside',null cl,v,cl,) $
            if inside' && null cl then Set.singleton v else mempty
+           -- FIXME: inside' now returns true for all vertices that are in the closure
+           -- of the domain. so also on the boundary.
 
        -- | We recurse on every prism
        recurse        :: plane
@@ -106,12 +128,14 @@ verticesIn depth gen0 domain hs
          where cell' = (^.asPoint) <$> cell
 
 
-       -- | Tag the vertex with whether it lies inside the domain, and its conflict list
+       -- | Tag the vertex with whether it lies in the closure of the
+       -- | domain, and its conflict list
        mkVertex   :: EnvVertex r plane -> EnvVertex r plane :+ (Bool, Set plane)
        mkVertex v = v :+ ( v `intersects` domain
                          , computeConflictList v
                          )
-
+         -- FIXME: intersects or intersects the interior?
+         -- We should rerturn True iff v is 1) interior or 2) on the upper boundary
 
        -- intersectsDomain :: NonEmpty (Prism'' r plane) -> Maybe (NonEmpty (Prism'' r plane))
        -- intersectsDomain = NonEmpty.nonEmpty
@@ -360,18 +384,47 @@ triangulate = MonoidalNEMap . fmap triangulate' . asMap
 
 -}
 
-debugDraw         :: forall r plane. (Num r, Ord r, IpeWriteText r, Show plane, Show r)
+debugDraw         :: forall r plane.
+                  (Num r, Ord r, IpeWriteText r, Show plane, Ord plane, Show r)
                   => String -> TriangulatedLowerEnvelope'' r plane
                   -> TriangulatedLowerEnvelope'' r plane
 debugDraw str env = unsafePerformIO $ do
+                       putStrLn "--------------------------------------------------------------------------------"
                        putStrLn str
+                       putStrLn "-----------------"
                        printAsIpeSelection (foldMap draw' $ zip colors $ toList env)
+                       imapM_ (\h prisms ->  do
+                                 putStrLn $ "conflicts of " <> show h
+                                 mapM_ printConflicts prisms
+                              ) env
+                       putStrLn "--------------------------------------------------------------------------------"
                        pure env
   where
-    draw' (color, prisms) = foldMap (draw @(Ipe r) [fill ?~ color ] . foo
-                                    ) prisms
+    draw' (color, prisms) = foldMap ((\prism -> mconcat
+                                         [ draw @(Ipe r) [fill ?~ color ] prism
+                                         -- , foldMap
+                                         --      (draw @(Ipe r) [stroke ?~ color])
+                                         --      (conflicts prism)
+                                         ]
+                                    )
+                                    . foo) prisms
 
     colors = basicNamedColors
 
     foo tri@(Triangle a b c) | ccw a b c == CoLinear = traceShowWith ("BOOM",) tri
                              | otherwise = tri
+
+
+    printConflicts prism = mapM_ (\v -> let theConflicts = v^.extra'._2
+                                        in if null theConflicts
+                                           then pure ()
+                                           else print (v^.asPoint, v^.extra'._2)
+                                 ) prism
+
+    conflicts :: Prism'' r plane -> Set plane
+    conflicts = foldOf (folded.extra'._2)
+
+    extra'     :: Getting k (OriginalOrExtra (a :+ e) (b :+ e)) e
+    extra' f s = case s of
+       Original (_ :+ e) -> s <$ f e
+       Extra    (_ :+ e) -> s <$ f e
