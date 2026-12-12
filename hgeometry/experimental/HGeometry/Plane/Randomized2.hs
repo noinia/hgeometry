@@ -47,7 +47,8 @@ lowerEnvelopeOn' gen domain = fromVertices domain . verticesIn 0 gen domain
                             . foldMap1 NESet.singleton
 
 
-
+-- FIXME: it seems the issue is that we may need to discover vertices that are on the boundary
+-- yet our function discovers only vertices strictly in the interior.
 
 -- | Randomized algorithm to compute the vertices of the lower envelope
 --
@@ -119,7 +120,7 @@ verticesIn depth gen0 domain hs
 
 
        computeConflictList v = let v' = location v
-                               in Set.filter (\h -> verticalSideTest v' h == LT) rest
+                               in Set.filter (\h -> verticalSideTest v' h == GT) rest
        -- TODO: this should use the batched point loc, but whatever.
 
 
@@ -147,7 +148,7 @@ withExtraConflictLists    :: (Plane_ plane r, Ord r, Num r, Ord plane
 withExtraConflictLists hs = over (vertices._Extra) $ \p@(Point2 x y :+ z) ->
                               p :+ (False, computeConflictList (Point3 x y z))
   where
-    computeConflictList q = Set.filter (\h -> verticalSideTest q h == LT) hs
+    computeConflictList q = Set.filter (\h -> verticalSideTest q h == GT) hs
                             -- TODO: this should use the batched point loc, but whatever.
 
 
