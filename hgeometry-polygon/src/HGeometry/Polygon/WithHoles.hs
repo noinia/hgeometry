@@ -1,6 +1,6 @@
 {-# LANGUAGE UndecidableInstances #-}
-{-# LANGUAGE BangPatterns #-}
 {-# LANGUAGE QuantifiedConstraints #-}
+{- HLINT ignore "Use section" -}
 --------------------------------------------------------------------------------
 -- |
 -- Module      :  HGeometry.Polygon.WithHoles
@@ -36,7 +36,7 @@ import HGeometry.Foldable.Util
 import HGeometry.Point
 import Data.Ord (comparing)
 import HGeometry.Vector (lerp)
-import HGeometry.Triangle
+import HGeometry.Triangle.Simple
 import HGeometry.Line.PointAndVector
 import HGeometry.Polygon.Class
 import HGeometry.Polygon.Simple

@@ -45,7 +45,7 @@ import           HGeometry.Point
 import           HGeometry.Point.Either
 import           HGeometry.Polygon
 import           HGeometry.Polygon.Simple.PossiblyDegenerate
-import           HGeometry.Triangle
+import           HGeometry.Triangle.Simple
 import           Prelude hiding (filter, head, last)
 import           System.Random
 

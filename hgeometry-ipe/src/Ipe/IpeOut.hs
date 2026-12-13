@@ -54,7 +54,7 @@ import           HGeometry.Polygon.Convex.Unbounded
 import           HGeometry.Polygon.Simple.PossiblyDegenerate
 import           HGeometry.Polygon.WithHoles
 import           HGeometry.Properties
-import           HGeometry.Triangle (Triangle,toCounterClockwiseTriangle)
+import           HGeometry.Triangle.Simple (Triangle,toCounterClockwiseTriangle)
 import           Ipe.Attributes
 import           Ipe.Color (IpeColor(..), gray)
 import           Ipe.FromIpe

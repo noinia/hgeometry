@@ -56,6 +56,7 @@ import           HGeometry.Polygon.Simple.PossiblyDegenerate
 import           HGeometry.Properties
 import           HGeometry.Transformation
 import           HGeometry.Triangle
+import qualified HGeometry.Triangle.Simple as Simple
 import qualified HGeometry.Triangle as Triangle
 import           HGeometry.Vector
 import           HGeometry.Vector.NonEmpty.Util ()
@@ -207,7 +208,7 @@ instance ( VertexContainer f point
 instance ( Point_ point 2 r, Num r, Ord r, VertexContainer f point
          , HyperPlane_ line 2 r
          ) => HasIntersectionWith (HalfSpaceF line) (ConvexPolygonF f point) where
-  halfPlane `intersects` poly = halfPlane `intersects` (toSimplePolygon poly)
+  halfPlane `intersects` poly = halfPlane `intersects` toSimplePolygon poly
     -- TODO there is a better, O(log n) time implementation. use that instead ...
 
 --------------------------------------------------------------------------------
@@ -305,7 +306,7 @@ inConvex (view asPoint -> q) poly
         if q `onSegment` ClosedLineSegment (point a) (point b)
           then OnBoundaryEdge a
           else
-            if q `intersects` Triangle point0 (point a) (point b)
+            if q `intersects` Simple.Triangle point0 (point a) (point b)
               then StrictlyInside
               else StrictlyOutside
       | ccw point0 (point c) q == CCW = worker c b
@@ -496,8 +497,8 @@ intersectionPoint line (u,v) = case line `intersect` OpenLineSegment u v of
                                  _                                 -> Nothing
 
 -- | Convert a traversal into a fold.
-asFold1   :: Traversal1 s t a b -> Fold1 s a
-asFold1 t = \aFa -> phantom . t (phantom . aFa)
+asFold1       :: Traversal1 s t a b -> Fold1 s a
+asFold1 t aFa = phantom . t (phantom . aFa)
 
 --------------------------------------------------------------------------------
 -- * Intersecting a Halfspace and a Possibly Degenerate Convex Polygon
@@ -536,14 +537,22 @@ instance ( Point_ vertex 2 r, Fractional r, Ord r, VertexContainer f vertex
 --------------------------------------------------------------------------------
 -- * Intersection of Triangle and ConvexPolygon
 
-type instance Intersection (Triangle corner) (ConvexPolygonF f vertex) =
+type instance Intersection (Triangle side corner) (ConvexPolygonF f vertex) =
+  Intersection (Simple.Triangle corner) (ConvexPolygonF f vertex)
+
+type instance Intersection (Simple.Triangle corner) (ConvexPolygonF f vertex) =
   Maybe (PossiblyDegenerateSimplePolygon (OriginalOrCanonical vertex)
                                          (ConvexPolygonF f (OriginalOrCanonical vertex))
         )
 
 instance ( Point_ point 2 r, Point_ point' 2 r, Num r, Ord r, VertexContainer f point
          , VertexContainer f (Point 2 r)
-         ) => HasIntersectionWith (Triangle point') (ConvexPolygonF f point) where
+         ) => HasIntersectionWith (Triangle side point') (ConvexPolygonF f point) where
+  triangle `intersects` poly = (triangle^._SimpleTriangle) `intersects` poly
+
+instance ( Point_ point 2 r, Point_ point' 2 r, Num r, Ord r, VertexContainer f point
+         , VertexContainer f (Point 2 r)
+         ) => HasIntersectionWith (Simple.Triangle point') (ConvexPolygonF f point) where
   triangle `intersects` poly = anyOf vertices                  (`intersects` tri) poly'
                               || anyOf outerBoundaryEdgeSegments (`intersects` tri) poly'
     where
@@ -559,7 +568,15 @@ instance ( Point_ vertex 2 r, Point_ corner 2 r, Fractional r, Ord r, VertexCont
          , VertexContainer f (OriginalOrCanonical vertex)
          , VertexContainer f (OriginalOrExtra (OriginalOrCanonical vertex) (Point 2 r))
          , HasFromFoldable1 f
-         ) => IsIntersectableWith (Triangle corner) (ConvexPolygonF f vertex) where
+         ) => IsIntersectableWith (Triangle side corner) (ConvexPolygonF f vertex) where
+  triangle `intersect` poly = (triangle^._SimpleTriangle) `intersect` poly
+
+instance ( Point_ vertex 2 r, Point_ corner 2 r, Fractional r, Ord r, VertexContainer f vertex
+         , VertexContainer f (Point 2 r)
+         , VertexContainer f (OriginalOrCanonical vertex)
+         , VertexContainer f (OriginalOrExtra (OriginalOrCanonical vertex) (Point 2 r))
+         , HasFromFoldable1 f
+         ) => IsIntersectableWith (Simple.Triangle corner) (ConvexPolygonF f vertex) where
   triangle `intersect` poly = foldr intersect' (Just $ ActualPolygon $ poly&vertices %~ Original)
                                                (Triangle.intersectingHalfPlanes triangle)
 
@@ -674,19 +691,31 @@ consistentHalfSpace (HalfSpace s l) = case l of
 --------------------------------------------------------------------------------
 -- * Halfspace x Triangle Intersection
 
-type instance Intersection (HalfSpaceF line) (Triangle corner) =
+
+type instance Intersection (HalfSpaceF line) (Triangle side corner) =
+  Intersection (HalfSpaceF line) (Simple.Triangle corner)
+
+type instance Intersection (HalfSpaceF line) (Simple.Triangle corner) =
   Maybe (PossiblyDegenerateSimplePolygon (CanonicalPoint corner)
                                          (ConvexPolygon (CanonicalPoint corner))
         )
 -- this type is not entirely right; as we need to constrain the dimension to 2
 
 instance ( Point_ corner 2 r, Num r, Ord r
-         ) => HasIntersectionWith (HalfSpaceF (LinePV 2 r)) (Triangle corner) where
+         ) => HasIntersectionWith (HalfSpaceF (LinePV 2 r)) (Triangle side corner) where
+  halfPlane `intersects` tri = halfPlane `intersects` (tri^._SimpleTriangle)
+
+instance ( Point_ corner 2 r, Num r, Ord r
+         ) => HasIntersectionWith (HalfSpaceF (LinePV 2 r)) (Simple.Triangle corner) where
   halfPlane `intersects` tri = anyOf (Triangle.corners.traverse1.asPoint)
                                      (`intersects` halfPlane) tri
 
 instance ( Point_ corner 2 r, Fractional r, Ord r
-         ) => IsIntersectableWith (HalfSpaceF (LinePV 2 r)) (Triangle corner) where
+         ) => IsIntersectableWith (HalfSpaceF (LinePV 2 r)) (Triangle side corner) where
+  halfPlane `intersect` tri = halfPlane `intersect` (tri^._SimpleTriangle)
+
+instance ( Point_ corner 2 r, Fractional r, Ord r
+         ) => IsIntersectableWith (HalfSpaceF (LinePV 2 r)) (Simple.Triangle corner) where
   halfPlane `intersect` tri = fmap (fmap flatten')
                            <$> halfPlane `intersect` toConvexPolygon tri
     where
@@ -694,8 +723,8 @@ instance ( Point_ corner 2 r, Fractional r, Ord r
         Original p -> p
         Extra p    -> p
 
-      toConvexPolygon :: Triangle corner -> ConvexPolygon (Point 2 r)
-      toConvexPolygon = uncheckedFromCCWPoints . fmap (^.asPoint) . view (Triangle.corners)
+      toConvexPolygon :: Simple.Triangle corner -> ConvexPolygon (Point 2 r)
+      toConvexPolygon = uncheckedFromCCWPoints . fmap (^.asPoint) . view Triangle.corners
                       . toCounterClockwiseTriangle
 
 
@@ -705,5 +734,5 @@ instance ( VertexContainer f vertex, Point_ vertex 2 r
          , Ord r, Fractional r
          ) => HasPickInteriorPoint (ConvexPolygonF f vertex) 2 r where
   pointInteriorTo poly = case poly^..vertices of
-                           (u:v:w:_) -> pointInteriorTo $ Triangle u v w
+                           (u:v:w:_) -> pointInteriorTo $ Simple.Triangle u v w
                            _         -> error "pointInteriorTo for convex polygon; absurd"

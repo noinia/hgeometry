@@ -35,7 +35,8 @@ import Data.List.NonEmpty qualified as NonEmpty
 import Data.List qualified as List
 import           Data.Map.Monoidal (MonoidalMap)
 import Data.Map.Monoidal qualified as MonoidalMap
-import           HGeometry.Triangle
+import HGeometry.Triangle
+
 import           Data.Map (Map)
 import Data.Map qualified as Map
 import           HGeometry.Plane.LowerEnvelope.Connected.Primitives
@@ -102,7 +103,7 @@ instance Affine_ (EnvVertex r plane) 2 r
 instance Point_ (EnvVertex r plane) 2 r
 
 instance (Point_ corner 2 r, Num r, Ord r
-         ) => HasIntersectionWith (EnvVertex r plane) (Triangle corner) where
+         ) => HasIntersectionWith (EnvVertex r plane) (Triangle side corner) where
   v `intersects` t = (v^.asPoint) `intersects` t
 
 instance Foldable1 (EnvVertex r) where
@@ -123,10 +124,17 @@ type BoundedLowerEnvelope r plane = BoundedLowerEnvelope' (EnvVertex r plane) r 
 type BoundedLowerEnvelope' v r plane =
   MonoidalMap plane (ConvexPolygon (Vertex' v r plane))
 
+
+-- | Whether a side is included or excluded
+data InOrExcluded = Excluded | Included
+          deriving (Show,Read,Eq,Ord)
+
+--  TODO: prims's shoudl be triangle InOrExcluded
+
 -- | A prism is just a triangle.
-type Prism r plane = Triangle (Vertex' (EnvVertex r plane) r plane)
+type Prism r plane = Triangle () (Vertex' (EnvVertex r plane) r plane)
 -- | Prism
-type Prism' v r plane = Triangle (Vertex' v r plane)
+type Prism' v r plane = Triangle () (Vertex' v r plane)
 
 -- | A triangulated version of our (bounded) Lower envelope
 type TriangulatedLowerEnvelope r plane = TriangulatedLowerEnvelope' (EnvVertex r plane) r plane
@@ -140,12 +148,12 @@ type TriangulatedLowerEnvelope' v r plane =
 -- lower envelope on the domain.
 --
 -- The union of all triangles covers the domain.
-triangulatedLowerEnvelopeOn        :: forall set plane r.
+triangulatedLowerEnvelopeOn        :: forall set plane r side.
                                       ( Plane_ plane r, Ord plane, Ord r, Fractional r
                                       , Foldable1 set
                                       -- , Show plane, Show r
                                       )
-                                   => Triangle (Point 2 r)
+                                   => Triangle side (Point 2 r)
                                    -> set plane
                                    -> TriangulatedLowerEnvelope r plane
 triangulatedLowerEnvelopeOn domain = fmap triangulate . lowerEnvelopeOn domain
@@ -156,9 +164,9 @@ triangulatedLowerEnvelopeOn domain = fmap triangulate . lowerEnvelopeOn domain
 
 
 -- | produce a set of triangles for the convex polygon
-triangulate      :: ConvexPolygon vertex -> NonEmpty (Triangle vertex)
+triangulate      :: ConvexPolygon vertex -> NonEmpty (Triangle () vertex)
 triangulate poly = case toNonEmptyOf vertices poly of
-  v0 :| (v:vs) -> NonEmpty.zipWith (Triangle v0) (v :| vs) (NonEmpty.fromList vs)
+  v0 :| (v:vs) -> NonEmpty.zipWith (mkTriangle v0) (v :| vs) (NonEmpty.fromList vs)
   _            -> error "triangulate: absurd"
 
 

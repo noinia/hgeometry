@@ -10,7 +10,7 @@ import HGeometry.Interval
 import HGeometry.Line
 import HGeometry.Number.Real.Rational
 import HGeometry.Point
-import HGeometry.Triangle
+import HGeometry.Triangle.Simple
 import HGeometry.Vector
 import HGeometry.Kernel.Instances()
 import Test.Hspec

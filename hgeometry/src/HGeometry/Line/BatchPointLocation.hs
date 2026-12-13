@@ -25,7 +25,7 @@ import HGeometry.PlaneGraph.Connected
 import HGeometry.Sequence.NonEmpty
 import HGeometry.Ext
 import HGeometry.Kernel
-import HGeometry.Box
+import HGeometry.Box as Box
 import Data.Sequence qualified as Seq
 import Data.List.NonEmpty qualified as NonEmpty
 import Data.List.NonEmpty (NonEmpty(..))
@@ -206,7 +206,7 @@ pointLocationStructureIn rect lines = pointLocationStructureFrom gr
 
     segs :: NonEmpty (ClosedLineSegment (Point 2 r) :+ Maybe (WithIndex line))
     segs =
-      toNonEmpty ((:+ Nothing) <$> sides rect)
+      toNonEmpty ((:+ Nothing) <$> Box.sides rect)
          <<> mapMaybe clip (labelWithIndex $ toList lines)
 
     clip l = (l^._1) `intersect` rect >>= \case

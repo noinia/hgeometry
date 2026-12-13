@@ -1,5 +1,6 @@
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE ScopedTypeVariables #-}
+{- HLINT ignore "Use section" -}
 --------------------------------------------------------------------------------
 -- |
 -- Module      :  Ipe.FromIpe
@@ -61,6 +62,7 @@ import           HGeometry.Polygon.Simple
 import           HGeometry.Polygon.WithHoles
 import           HGeometry.Properties
 import           HGeometry.Triangle
+import qualified HGeometry.Triangle.Simple as Simple
 import           Ipe.Attributes
 import           Ipe.FromIpe.UnboundedConvexChain
 import           Ipe.Path
@@ -139,7 +141,7 @@ _asPolygonalDomain :: Prism' (Path r) (PolygonalDomain (Point 2 r))
 _asPolygonalDomain = prism' toPath toDomain
   where
     toPath (PolygonalDomain outer' holes') =
-        Path $ (pathPiece outer' Seq.<| fromFoldable (fmap pathPiece holes'))
+        Path (pathPiece outer' Seq.<| fromFoldable (fmap pathPiece holes'))
     pathPiece = PolygonPath AsIs
 
     toDomain path = over theHoles fromFoldable <$> toPolygonalDomain path
@@ -177,14 +179,15 @@ _asRectangle = prism' rectToPath pathToRect
 
 
 -- | Convert to a triangle
-_asTriangle :: Prism' (Path r) (Triangle (Point 2 r))
+_asTriangle :: (ConstructableTriangle_ triangle (Point 2 r))
+            => Prism' (Path r) triangle
 _asTriangle = prism' triToPath path2tri
   where
-    triToPath = polygonToPath @NonEmptyVector . uncheckedFromCCWPoints
+    triToPath = polygonToPath @NonEmptyVector . uncheckedFromCCWPoints . toNonEmptyOf vertices
     path2tri p = case p^..pathSegments.folded._PolygonPath._2 of
                     []   -> Nothing
                     [pg] -> case pg^..vertices of
-                              [a,b,c] -> Just $ Triangle a b c
+                              [a,b,c] -> Just $ mkTriangle a b c
                               _       -> Nothing
                     _    -> Nothing
 
@@ -360,7 +363,7 @@ ipeUnboundedConvexPolygon = prism' (IpePath . renderChain) parse
                      -- should we zero the arrow attrs?
 
     reorient poly = case toNonEmptyOf vertices poly of
-                      p :| (c:n:_) | ccw p n c == CCW -> Just $ poly
+                      p :| (c:n:_) | ccw p n c == CCW -> Just poly
                                    | otherwise        -> Just $ poly^.reversed
                       _                               -> Nothing
 
@@ -372,8 +375,12 @@ instance (Num r, Ord r) => HasDefaultFromIpe (Rectangle (Point 2 r)) where
   type DefaultFromIpe (Rectangle (Point 2 r)) = Path
   defaultFromIpe = _withAttrs _IpePath _asRectangle
 
-instance HasDefaultFromIpe (Triangle (Point 2 r)) where
-  type DefaultFromIpe (Triangle (Point 2 r)) = Path
+instance HasDefaultFromIpe (Triangle () (Point 2 r)) where
+  type DefaultFromIpe (Triangle () (Point 2 r)) = Path
+  defaultFromIpe = _withAttrs _IpePath _asTriangle
+
+instance HasDefaultFromIpe (Simple.Triangle (Point 2 r)) where
+  type DefaultFromIpe (Simple.Triangle (Point 2 r)) = Path
   defaultFromIpe = _withAttrs _IpePath _asTriangle
 
 -- | Read all g's from some ipe page(s).

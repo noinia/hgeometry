@@ -23,6 +23,7 @@ import HGeometry.Number.Radical
 import HGeometry.Point
 import HGeometry.Properties
 import HGeometry.Triangle
+import qualified HGeometry.Triangle.Simple as Simple
 import HGeometry.Vector
 import System.Random.Stateful
 
@@ -52,11 +53,13 @@ class (r ~ NumType geom
 instance Point_ center d r => CanComputeNormalVector (Ball center) r where
   normalVectorAt q b = (q^.asPoint) .-. (b^.center.asPoint)
 
-instance Point_ vertex 3 r => CanComputeNormalVector (Triangle vertex) r where
-  normalVectorAt _ (Triangle u v w) = cross (v .-. u) (w .-. u)
+instance Point_ vertex 3 r => CanComputeNormalVector (Simple.Triangle vertex) r where
+  normalVectorAt _ (Triangle_ u v w) = cross (v .-. u) (w .-. u)
   -- FIXME: shoudn't we check the orientation of the triangle: I think it may point the
   -- wrong way now
 
+instance Point_ vertex 3 r => CanComputeNormalVector (Triangle side vertex) r where
+  normalVectorAt q = normalVectorAt q . view _SimpleTriangle
 
 --------------------------------------------------------------------------------
 -- * Generating directions

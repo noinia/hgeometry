@@ -31,44 +31,56 @@ import HGeometry.Line.PointAndVector
 import HGeometry.Point
 import HGeometry.Properties (NumType, Dimension)
 import HGeometry.Vector
-import Hiraffe.Graph.Class (HasVertices(..), HasVertices'(..))
+import Hiraffe.Graph.Class (HasVertices(..), HasVertices'(..), HasEdges, HasEdges' (Edge))
 import HGeometry.Boundary
 
 --------------------------------------------------------------------------------
 
 -- $setup
--- >>> import HGeometry.Triangle
+-- >>> import HGeometry.Triangle.Simple
 
 
 -- | Class representing triangles
-class ( Point_   point (Dimension point) (NumType point)
+class ( Point_   corner (Dimension corner) (NumType corner)
       , HasVertices triangle triangle
-      , Vertex triangle ~ point
+      , HasEdges triangle triangle
+      , Vertex triangle ~ corner
+      , Edge triangle ~ side
       )
-     => Triangle_ triangle point | triangle -> point where
+     => Triangle_ triangle side corner | triangle -> corner
+                                       , triangle -> side where
   -- | Lens to access the corners of the triangle.
-  corners :: Lens' triangle (Vector 3 point)
+  corners :: Lens' triangle (Vector 3 corner)
+
+  -- | Lens to access the sides of the triangle.
+  sides :: Lens' triangle (Vector 3 side)
+
+
+
 
 -- | Class representing constructable triangles
-class Triangle_ triangle point => ConstructableTriangle_ triangle point where
+class Triangle_ triangle () corner => ConstructableTriangle_ triangle corner where
   -- | Construct a triangle from its three vertices.
-  mkTriangle :: point -> point -> point -> triangle
+  mkTriangle :: corner -> corner -> corner -> triangle
+
+
 
 --------------------------------------------------------------------------------
 -- * Ext instances
 
-instance Triangle_ triangle point => Triangle_ (triangle :+ extra) point where
+instance Triangle_ triangle side corner => Triangle_ (triangle :+ extra) side corner where
   corners = core.corners
+  sides   = core.sides
 
-instance ( ConstructableTriangle_ triangle point
+instance ( ConstructableTriangle_ triangle corner
          , Default extra
-         ) => ConstructableTriangle_ (triangle :+ extra) point where
+         ) => ConstructableTriangle_ (triangle :+ extra) corner where
   mkTriangle a b c = mkTriangle a b c :+ def
 
 --------------------------------------------------------------------------------
 
 -- | Pattern match on a triangle
-pattern Triangle_ :: Triangle_ triangle point => point -> point -> point -> triangle
+pattern Triangle_ :: Triangle_ triangle side corner => corner -> corner -> corner -> triangle
 pattern Triangle_ u v w <- (view corners -> Vector3 u v w)
 {-# COMPLETE Triangle_ #-}
 {-# INLINE Triangle_ #-}
@@ -79,8 +91,8 @@ pattern Triangle_ u v w <- (view corners -> Vector3 u v w)
 
 -- | Computes the double-signed area of a triangle
 triangleSignedArea2X                   :: ( Num r
-                                          , Point_ point 2 r
-                                          , Triangle_ triangle point
+                                          , Point_ corner 2 r
+                                          , Triangle_ triangle side corner
                                           ) => triangle -> r
 triangleSignedArea2X (Triangle_ a b c) = sum [ p^.xCoord * q^.yCoord - q^.xCoord * p^.yCoord
                                              | (p,q) <- edges
@@ -95,8 +107,8 @@ triangleSignedArea2X (Triangle_ a b c) = sum [ p^.xCoord * q^.yCoord - q^.xCoord
 -- >>> toCounterClockwiseTriangle t
 -- Triangle (Point2 0 0) (Point2 (-1) 0) (Point2 0 (-1))
 toCounterClockwiseTriangle :: ( Num r, Eq r
-                              , Point_ point 2 r
-                              , Triangle_ triangle point
+                              , Point_ corner 2 r
+                              , Triangle_ triangle side corner
                               ) => triangle -> triangle
 toCounterClockwiseTriangle t@(Triangle_ a b c)
     | isCounterClockwise t = t
@@ -112,8 +124,8 @@ toCounterClockwiseTriangle t@(Triangle_ a b c)
 -- HalfSpace Positive (LinePV (Point2 0 0) (Vector2 (-1) 0))
 -- HalfSpace Positive (LinePV (Point2 (-1) 0) (Vector2 1 (-1)))
 -- HalfSpace Positive (LinePV (Point2 0 (-1)) (Vector2 0 1))
-intersectingHalfPlanes :: forall line triangle point r.
-                          ( Triangle_ triangle point
+intersectingHalfPlanes :: forall line triangle side point r.
+                          ( Triangle_ triangle side point
                           , Point_ point 2 r
                           , Line2_ line r
                           , Num r, Ord r
@@ -131,7 +143,7 @@ intersectingHalfPlanes (toCounterClockwiseTriangle -> Triangle_ u v w) =
 -- cordinates of q
 toBarricentric                                   :: ( Fractional r
                                                     , Point_ point 2 r
-                                                    , Triangle_ triangle point
+                                                    , Triangle_ triangle side point
                                                     )
                                                  => point -> triangle
                                                  -> Vector 3 r
@@ -151,7 +163,7 @@ toBarricentric (Point2_ qx qy) (Triangle_ a b c) = Vector3 alpha beta gamma
 -- | Given a vector of barricentric coordinates and a triangle, get the
 -- corresponding point in the same coordinate sytsem as the vertices of the
 -- triangle.
-fromBarricentric                                   :: ( Triangle_ triangle point
+fromBarricentric                                   :: ( Triangle_ triangle side point
                                                       , Point_ point d r
                                                       , Num r
                                                       )
@@ -165,8 +177,8 @@ fromBarricentric (Vector3 a b c) (Triangle_ p q r) = let f = view vector in
 
 
 -- | Test where the query point lies with respect to the triangle
-inTriangle   :: forall point triangle corner r.
+inTriangle   :: forall point triangle side corner r.
                 ( Point_ corner 2 r
-                , Point_ point 2 r, Ord r, Num r, Triangle_ triangle corner)
+                , Point_ point 2 r, Ord r, Num r, Triangle_ triangle side corner)
              => point -> triangle -> PointLocationResult
 inTriangle q = foldMap1 (q `inHalfSpace`) . intersectingHalfPlanes @(LinePV 2 r)

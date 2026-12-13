@@ -28,7 +28,7 @@ import           HGeometry.PlaneGraph
 import           HGeometry.Point
 import           HGeometry.Polygon
 import           HGeometry.Polygon.Triangulation
-import           HGeometry.Triangle
+import           HGeometry.Triangle.Simple
 import           HGeometry.Vector
 import           System.Random.Stateful
 
@@ -58,7 +58,7 @@ data Weighted w v = Weighted !w v deriving (Show)
 -- \(O(\log n)\)
 sample                     :: (StatefulGen g m, Ord w, Num w, UniformRange w)
                            => Sampler w v -> g -> m v
-sample (Sampler total m) g = (maybe err snd . flip Map.lookupLE m) <$> uniformRM (0, total) g
+sample (Sampler total m) g = maybe err snd . flip Map.lookupLE m <$> uniformRM (0, total) g
   where err = error "sample: absurd."
 
 

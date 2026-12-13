@@ -43,6 +43,7 @@ import           HGeometry.Point
 import           HGeometry.Polygon.Simple.Type
 import           HGeometry.Properties
 import           HGeometry.Triangle
+import qualified HGeometry.Triangle.Simple as Simple
 import           HGeometry.Vector
 import           Hiraffe.Graph
 
@@ -247,11 +248,11 @@ class VertexContainer (HoleF polygon) (Vertex polygon) => HasHoles polygon where
 
   -- ^ Traversal over the holes in the polygon. Each hole is a simple polygon.
   holes :: IndexedTraversal' (HoleIx polygon) polygon (Hole polygon)
-  holes = \_ pg -> pure pg
+  holes _ = pure
 
   -- ^ Access a particular hole. This is supposed to be an affine traversal.
   holeAt   :: HoleIx polygon -> IndexedTraversal' (HoleIx polygon) polygon (Hole polygon)
-  holeAt _ = \_ pg -> pure pg
+  holeAt _ _ = pure
 
 
 -- | A class representing (planar) polygons. The edges of the polygon
@@ -301,44 +302,54 @@ instance Polygon_ polygon point r  => Polygon_ (polygon :+ extra) point r where
 
 --------------------------------------------------------------------------------
 
-instance (Point_ point 2 r, Num r, Eq r) => HasOuterBoundary (Triangle point) where
+instance (Point_ point 2 r, Num r, Eq r) => HasOuterBoundary (Triangle side point) where
   outerBoundaryVertexAt i = singular (vertexAt $ i `mod` 3)
   outerBoundary = vertices
-  ccwOuterBoundaryFrom i = \pvFv tri -> ifCCW tri id reversed (traverseTriangleFrom i) pvFv tri
-  cwOuterBoundaryFrom  i = \pvFv tri -> ifCCW tri reversed id (traverseTriangleFrom i) pvFv tri
+  ccwOuterBoundaryFrom i = _SimpleTriangle .> ccwOuterBoundaryFrom i
+  cwOuterBoundaryFrom i  = _SimpleTriangle .> cwOuterBoundaryFrom i
+
+instance (Point_ point 2 r, Num r, Eq r) => HasOuterBoundary (Simple.Triangle point) where
+  outerBoundaryVertexAt i = singular (vertexAt $ i `mod` 3)
+  outerBoundary = vertices
+  ccwOuterBoundaryFrom i pvFv tri = ifCCW tri id reversed (traverseTriangleFrom i) pvFv tri
+  cwOuterBoundaryFrom i pvFv tri = ifCCW tri reversed id (traverseTriangleFrom i) pvFv tri
+
 
 -- | Helper to reverse the orientation of the traversal depending on the orientation
 -- of the triangle.
 ifCCW         :: (Point_ point 2 r, Num r, Eq r)
-              => Triangle point
-              -> Iso' (Triangle point) (Triangle point)
-              -> Iso' (Triangle point) (Triangle point)
-              -> IndexedTraversal1' Int (Triangle point) point
-              -> IndexedTraversal1' Int (Triangle point) point
+              => Simple.Triangle point
+              -> Iso' (Simple.Triangle point) (Simple.Triangle point)
+              -> Iso' (Simple.Triangle point) (Simple.Triangle point)
+              -> IndexedTraversal1' Int (Simple.Triangle point) point
+              -> IndexedTraversal1' Int (Simple.Triangle point) point
 ifCCW tri f g t
   | (\x -> x == abs x) . triangleSignedArea2X $ tri = f.t
   | otherwise                                       = g.t
 
 -- | Traverse the boundary of a triangle from the given starting vertex
-traverseTriangleFrom   :: forall point. Int -> IndexedTraversal1' Int (Triangle point) point
+traverseTriangleFrom   :: forall point. Int
+                       -> IndexedTraversal1' Int (Simple.Triangle point) point
 traverseTriangleFrom i = conjoined trav (itrav . indexed)
   where
-    trav :: Apply.Apply f => (point -> f point) -> Triangle point -> f (Triangle point)
-    trav f (Triangle a b c) = case i `mod` 3 of
-                                0 -> Triangle
-                                      <$> f a Apply.<.> f b Apply.<.> f c
-                                1 -> (\b' c' a' -> Triangle a' b' c')
-                                     <$> f b Apply.<.> f c Apply.<.> f a
-                                _ -> (\c' a' b' -> Triangle a' b' c')
-                                     <$> f c Apply.<.> f a Apply.<.> f b
-    itrav :: Apply.Apply f => (Int -> point -> f point) -> Triangle point -> f (Triangle point)
-    itrav f (Triangle a b c) = case i `mod` 3 of
-                                 0 -> Triangle
-                                      <$> f 0 a Apply.<.> f 1 b Apply.<.> f 2 c
-                                 1 -> (\b' c' a' -> Triangle a' b' c')
-                                      <$> f 1 b Apply.<.> f 2 c Apply.<.> f 0 a
-                                 _ -> (\c' a' b' -> Triangle a' b' c')
-                                      <$> f 2 c Apply.<.> f 0 a Apply.<.> f 1 b
+    trav :: Apply.Apply f
+         => (point -> f point) -> Simple.Triangle point -> f (Simple.Triangle point)
+    trav f (Simple.Triangle a b c) = case i `mod` 3 of
+        0 -> Simple.Triangle
+              <$> f a Apply.<.> f b Apply.<.> f c
+        1 -> (\b' c' a' -> Simple.Triangle a' b' c')
+             <$> f b Apply.<.> f c Apply.<.> f a
+        _ -> (\c' a' b' -> Simple.Triangle a' b' c')
+             <$> f c Apply.<.> f a Apply.<.> f b
+    itrav :: Apply.Apply f
+          => (Int -> point -> f point) -> Simple.Triangle point -> f (Simple.Triangle point)
+    itrav f (Simple.Triangle a b c) = case i `mod` 3 of
+        0 -> Simple.Triangle
+             <$> f 0 a Apply.<.> f 1 b Apply.<.> f 2 c
+        1 -> (\b' c' a' -> Simple.Triangle a' b' c')
+             <$> f 1 b Apply.<.> f 2 c Apply.<.> f 0 a
+        _ -> (\c' a' b' -> Simple.Triangle a' b' c')
+             <$> f 2 c Apply.<.> f 0 a Apply.<.> f 1 b
 
 
 -- We need Rectanlge to be an instance of HasVertices' first; but that requires

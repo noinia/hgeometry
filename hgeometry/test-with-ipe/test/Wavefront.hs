@@ -26,7 +26,8 @@ import Codec.Wavefront.Object (WavefrontOBJ, objFaces, objLocations
 import Codec.Wavefront.Element (Element, ElementF())
 import Codec.Wavefront.Element qualified as Element
 import Codec.Wavefront.Location
-import HGeometry.Triangle
+import HGeometry.Triangle.Simple
+import qualified HGeometry.Triangle.Simple as Simple
 import System.OsPath
 import HGeometry.Point
 import Data.Vector qualified as Vector
@@ -61,7 +62,7 @@ instance HasVertices geom geom'
           => HasVertices (ElementF material geom) (ElementF material geom') where
   vertices = elValue .> vertices
 
-instance Triangle_ triangle point  => Triangle_ (ElementF material triangle) point where
+instance Triangle_ triangle side point  => Triangle_ (ElementF material triangle) side point where
   corners = elValue.corners
 
 --------------------------------------------------------------------------------
@@ -70,7 +71,7 @@ instance Triangle_ triangle point  => Triangle_ (ElementF material triangle) poi
 -- | Produce a vector with all Triangles in the OBJ File. This will
 -- assume all faces are convex, and convert them into triangles as
 -- well.
-allTriangles        :: WavefrontOBJ -> [Element (Triangle (Point 3 Float))]
+allTriangles        :: WavefrontOBJ -> [Element (Simple.Triangle (Point 3 Float))]
 allTriangles objFile = foldMap (traverse toTriangle) $ objFaces objFile
   where
     toTriangle = \case

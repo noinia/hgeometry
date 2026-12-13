@@ -20,7 +20,7 @@ import HGeometry.Polygon.Convex.Unbounded
 import HGeometry.Properties
 import HGeometry.Vector
 import HGeometry.Cyclic
-import HGeometry.Triangle
+import HGeometry.Triangle.Simple
 import GHC.Generics (Generic)
 import Control.DeepSeq
 import Data.Functor.Classes

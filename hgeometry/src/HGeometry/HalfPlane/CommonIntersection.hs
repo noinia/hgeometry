@@ -21,11 +21,9 @@ import Control.Lens hiding (Empty)
 import Data.Foldable1
 import Data.Foldable (toList)
 import Data.List.NonEmpty (NonEmpty(..))
-import Data.Ord (comparing)
 import Data.Sequence (Seq(..))
 import Data.These
 import HGeometry.Ext
-import HGeometry.Foldable.Util
 import HGeometry.HalfLine
 import HGeometry.HalfPlane.CommonIntersection.Chain
 import HGeometry.HalfSpace
@@ -33,7 +31,6 @@ import HGeometry.Polygon.Simple.Class
 import HGeometry.HyperPlane.Class
 import HGeometry.Intersection
 import HGeometry.Line
-import HGeometry.Line.LowerEnvelope
 import HGeometry.LineSegment
 import HGeometry.Point
 import HGeometry.Polygon.Convex

@@ -29,8 +29,8 @@ import Data.List.NonEmpty qualified as NonEmpty
 
 instance (Arbitrary point, Point_ point 2 r, Ord r, Num r, Eq point
          ) => Arbitrary (ConvexPolygon point) where
-  arbitrary = do Triangle a b c <- arbitrary
-                 rest           <- arbitrary
+  arbitrary = do Triangle_ a b c <- arbitrary
+                 rest            <- arbitrary
                  pure $ convexHull (a :| b : c : rest)
     -- I guess we may end up having still relatively few vertices on the CH
 

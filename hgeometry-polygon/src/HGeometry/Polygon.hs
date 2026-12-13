@@ -23,7 +23,7 @@ import HGeometry.Point.Class
 import HGeometry.Polygon.Class
 import HGeometry.Polygon.Simple
 import HGeometry.Polygon.Convex
-import HGeometry.Triangle
+import HGeometry.Triangle.Simple
 
 --------------------------------------------------------------------------------
 

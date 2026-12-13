@@ -31,7 +31,7 @@ import           HGeometry.Plane.LowerEnvelope.Connected.Region
 import           HGeometry.Plane.LowerEnvelope.Connected.Regions
 import           HGeometry.Plane.LowerEnvelope.Connected.Type
 import           HGeometry.Point
-import           HGeometry.Triangle
+import           HGeometry.Triangle.Simple
 
 --------------------------------------------------------------------------------
 -- * Computing the (minimization diagram of) the Lower envelope
