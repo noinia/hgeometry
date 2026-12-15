@@ -39,9 +39,9 @@ import           Ipe.Color
 --
 lowerEnvelopeOn'            :: ( Plane_ plane r, Ord plane, Ord r, Fractional r
                               , Foldable1 set, RandomGen gen
-                              , Show plane, Show r, IpeWriteText r
+                              , Show plane, Show r, Show side, IpeWriteText r
                               )
-                           => gen -> Triangle (Point 2 r) -> set plane
+                           => gen -> Triangle side (Point 2 r) -> set plane
                            -> BoundedLowerEnvelope r plane
 lowerEnvelopeOn' gen domain = fromVertices domain . verticesIn 0 gen domain
                             . foldMap1 NESet.singleton
@@ -71,17 +71,17 @@ q `inDomain` domain = undefined
 --
 -- This makes sure that if we have some existing triangulation, we only report a
 -- vertex once.
-verticesIn               :: forall gen plane corner r.
+verticesIn               :: forall gen plane corner side r.
                             ( Plane_ plane r, Ord r, Fractional r
                             , RandomGen gen
                             , Ord plane
                             , Point_ corner 2 r
 
-                            , Show r, Show plane, Show corner, IpeWriteText r
+                            , Show r, Show plane, Show corner, Show side, IpeWriteText r
                             )
                          => Int -- TODO: remove
                          -> gen
-                         -> Triangle corner
+                         -> Triangle side corner
                          -> NESet plane
                          -> Set (EnvVertex r plane)
 verticesIn depth gen0 domain hs
@@ -152,7 +152,7 @@ verticesIn depth gen0 domain hs
 type V r plane = OriginalOrExtra (EnvVertex r plane :+ (Bool, Set plane))
                                  ((Point 2 r :+ r)  :+ (Bool, Set plane))
 
-type Prism'' r plane = Triangle (V r plane)
+type Prism'' r plane = Triangle () (V r plane)
 
 -- type BoundedLowerEnvelope'' r plane =
 --   MonoidalMap plane (ConvexPolygon (V r plane))
@@ -190,7 +190,8 @@ n0 = 10
 
 -- | computes the conflict list of a prism
 conflictListOf :: Ord plane
-               => Triangle (OriginalOrExtra (orig :+ (bool,Set plane))
+               => Triangle side
+                           (OriginalOrExtra (orig :+ (bool,Set plane))
                                             (extra :+ (bool,Set plane))
                            ) -> Set plane
 conflictListOf = foldMap (bifoldMap (^.extra._2) (^.extra._2))
@@ -407,12 +408,14 @@ debugDraw str env = unsafePerformIO $ do
                                          --      (conflicts prism)
                                          ]
                                     )
-                                    . foo) prisms
+                                    -- . foo
+                                    ) prisms
 
     colors = basicNamedColors
 
-    foo tri@(Triangle a b c) | ccw a b c == CoLinear = traceShowWith ("BOOM",) tri
-                             | otherwise = tri
+    -- foo :: Triangle side corner -> Triangle side corner
+    -- foo tri@(Triangle_ a b c) | ccw a b c == CoLinear = traceShowWith ("BOOM",) tri
+    --                           | otherwise = tri
 
 
     printConflicts prism = mapM_ (\v -> let theConflicts = v^.extra'._2

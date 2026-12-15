@@ -164,7 +164,7 @@ triangulatedLowerEnvelopeOn domain = fmap triangulate . lowerEnvelopeOn domain
 
 
 -- | produce a set of triangles for the convex polygon
-triangulate      :: ConvexPolygon vertex -> NonEmpty (Triangle () vertex)
+triangulate      :: Point_ vertex 2 r => ConvexPolygon vertex -> NonEmpty (Triangle () vertex)
 triangulate poly = case toNonEmptyOf vertices poly of
   v0 :| (v:vs) -> NonEmpty.zipWith (mkTriangle v0) (v :| vs) (NonEmpty.fromList vs)
   _            -> error "triangulate: absurd"
@@ -179,7 +179,7 @@ lowerEnvelopeOn        :: ( Plane_ plane r, Ord plane, Ord r, Fractional r
                           , Foldable1 set
                           -- , Show plane, Show r
                            )
-                        => Triangle (Point 2 r) -> set plane -> BoundedLowerEnvelope r plane
+                        => Triangle side (Point 2 r) -> set plane -> BoundedLowerEnvelope r plane
 lowerEnvelopeOn domain = fromVertices domain . bruteForceVertices
 
 
@@ -244,12 +244,12 @@ mapMaybe' f = mapMaybe f . NonEmpty.toList
 --
 -- \(O(k \log k)\), where \(k\) is the total number of planes in the definers
 -- of the vertices. (In general position this would thus be at most \(2n_h\).
-computeCellIn             :: forall plane vertex corner r.
+computeCellIn             :: forall plane vertex corner side r.
                                    ( Plane_ plane r, Ord plane, Ord r, Fractional r
                                    , EnvVertex_ vertex r plane, Point_ corner 2 r
                                    -- , Show plane, Show r, Show vertex, Show corner
                                    )
-                          => Triangle corner
+                          => Triangle side corner
                           -> plane
                           -> NonEmpty vertex -> Maybe (ConvexPolygon (Vertex' vertex r plane))
 computeCellIn domain h vs = fmap mkVertex <$> boundedCommonIntersection halfPlanes
@@ -303,12 +303,12 @@ computeCellIn domain h vs = fmap mkVertex <$> boundedCommonIntersection halfPlan
 -- - the R_h regions are pairwise disjoint.
 --
 -- O(N \log N). where N is the total number of planes involved in all vertices of V.
-fromVertices        :: forall plane vertex corner r.
+fromVertices        :: forall plane vertex corner side r.
                        ( Plane_ plane r, Ord plane, Ord r, Fractional r
                        , EnvVertex_ vertex r plane, Point_ corner 2 r
                        -- , Show plane, Show r, Show vertex, Show corner
                        )
-                    => Triangle corner -> Set vertex
+                    => Triangle side corner -> Set vertex
                     -> BoundedLowerEnvelope' vertex r plane
 fromVertices domain = imapMaybe (computeCellIn domain) . foldMap collect
   where
@@ -332,12 +332,12 @@ otherPlanes h (Vector3 h1 h2 h3)
 -- | Computes the vertifces that lie strictly inside the given triangle
 bruteForceVerticesIn        :: (  Plane_ plane r, Ord plane, Point_ corner 2 r
                                , Ord r, Fractional r, Foldable set)
-                            => Triangle corner -> set plane -> Set (EnvVertex r plane)
+                            => Triangle side corner -> set plane -> Set (EnvVertex r plane)
 bruteForceVerticesIn domain = Set.filter (`strictlyInside` domain) . bruteForceVertices
 
 
 strictlyInside            :: ( Point_ point 2 r
-                             , Triangle_ triangle corner
+                             , Triangle_ triangle side corner
                              , Point_ corner 2 r, Ord r, Num r)
                           => point -> triangle -> Bool
 q `strictlyInside` domain = inTriangle q domain == Inside

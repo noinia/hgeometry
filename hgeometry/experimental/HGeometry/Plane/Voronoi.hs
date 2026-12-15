@@ -38,9 +38,9 @@ type BoundedVoronoiDiagram r site =
 voronoiDiagramIn :: ( Point_ point 2 r, Ord r, Fractional r
                     , Foldable1 set, Functor set
                     , Ord point
-                    , Show point, Show r -- FIXME
+                    , Show point, Show r, Show side -- FIXME
                     )
-                 => Triangle (Point 2 r) -> set point -> BoundedVoronoiDiagram r point
+                 => Triangle side (Point 2 r) -> set point -> BoundedVoronoiDiagram r point
 voronoiDiagramIn = voronoiDiagramInWith BruteForce.lowerEnvelopeOn
 
 -- | Computes the voronoi diagram in a given region.
@@ -49,9 +49,10 @@ voronoiDiagramIn = voronoiDiagramInWith BruteForce.lowerEnvelopeOn
 voronoiDiagramIn'     :: ( Point_ point 2 r, Ord r, Fractional r
                          , Foldable1 set, Functor set, RandomGen gen
                          , Ord point
-                         , Show point, Show r, IpeWriteText r -- FIXME
+                         , Show point, Show r, IpeWriteText r, Show side -- FIXME
                          )
-                      => gen -> Triangle (Point 2 r) -> set point -> BoundedVoronoiDiagram r point
+                      => gen -> Triangle side (Point 2 r) -> set point
+                      -> BoundedVoronoiDiagram r point
 voronoiDiagramIn' gen = voronoiDiagramInWith (Randomized.lowerEnvelopeOn' gen)
 
 
@@ -59,13 +60,13 @@ voronoiDiagramIn' gen = voronoiDiagramInWith (Randomized.lowerEnvelopeOn' gen)
 voronoiDiagramInWith :: ( Point_ point 2 r, Ord r, Fractional r
                         , Foldable1 set, Functor set
                         , Ord point
-                        , Show point, Show r -- FIXME
+                        , Show point, Show r, Show side -- FIXME
                         )
                      =>
-                     ( Triangle (Point 2 r) -> set (Plane r :+ point)
+                     ( Triangle side (Point 2 r) -> set (Plane r :+ point)
                        -> BoundedLowerEnvelope r (Plane r :+ point)
                      )  -- ^ The lower envelope algorithm
-                     -> Triangle (Point 2 r) -> set point -> BoundedVoronoiDiagram r point
+                     -> Triangle side (Point 2 r) -> set point -> BoundedVoronoiDiagram r point
 voronoiDiagramInWith lowerEnvelopeOn domain = MonoidalMap.mapKeys (^.extra)
                                             . fmap (over vertices (first (fmap (^.extra))))
                                             . lowerEnvelopeOn domain

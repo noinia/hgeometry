@@ -10,7 +10,11 @@ import Control.Lens
 import Data.List.NonEmpty qualified as NonEmpty
 import Data.List.NonEmpty (NonEmpty(..))
 import HGeometry.Instances ()
-import HGeometry.Kernel
+import HGeometry.Point
+import HGeometry.Vector
+import HGeometry.Line
+import HGeometry.LineSegment
+import HGeometry.Triangle.Simple
 import HGeometry.Polygon
 import HGeometry.Polygon.Convex.Unbounded
 import HGeometry.Polygon.Convex.Instances ()
