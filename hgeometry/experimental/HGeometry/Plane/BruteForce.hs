@@ -436,8 +436,3 @@ allZippers = \case
   (x:xs) -> Zipper [] x xs : [ Zipper (x:pref) y rest | Zipper pref y rest <- allZippers xs ]
 
 --------------------------------------------------------------------------------
-
-
--- TODO: this should go into MonoidalMap I guess
-instance Ord k => FilterableWithIndex k (MonoidalMap k)
-instance Ord k => WitherableWithIndex k (MonoidalMap k)
