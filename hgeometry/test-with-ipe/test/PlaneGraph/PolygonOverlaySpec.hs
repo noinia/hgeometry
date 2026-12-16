@@ -19,7 +19,10 @@ import Golden
 import HGeometry.Ext
 import HGeometry.Instances ()
 import HGeometry.PlaneGraph
-import HGeometry.Kernel
+import HGeometry.Point
+import HGeometry.Vector
+import HGeometry.Intersection
+import HGeometry.Triangle.Simple
 import HGeometry.Polygon
 import HGeometry.Polygon.Convex.Instances ()
 import HGeometry.Polygon.WithHoles

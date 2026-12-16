@@ -32,6 +32,7 @@ import System.OsPath
 import HGeometry.Point
 import Data.Vector qualified as Vector
 import HGeometry.Properties
+import Hiraffe.Graph
 
 --------------------------------------------------------------------------------
 
@@ -62,18 +63,19 @@ instance HasVertices geom geom'
           => HasVertices (ElementF material geom) (ElementF material geom') where
   vertices = elValue .> vertices
 
-instance HasEdges' geom => HasEdges (ElementF material geom) where
+instance HasEdges' geom => HasEdges' (ElementF material geom) where
   type Edge   (ElementF material geom) = Edge   geom
   type EdgeIx (ElementF material geom) = EdgeIx geom
-  edgeAtAt u = elValue .> edgeAt u
+  edgeAt u = elValue .> edgeAt u
   numEdges = numEdges . Element.elValue
 
 instance HasEdges geom geom'
           => HasEdges (ElementF material geom) (ElementF material geom') where
-  vertices = elValue .> vertices
+  edges = elValue .> edges
 
 instance Triangle_ triangle side point  => Triangle_ (ElementF material triangle) side point where
   corners = elValue.corners
+  sides = elValue.sides
 
 --------------------------------------------------------------------------------
 

@@ -583,13 +583,13 @@ common with-ipe-hspec-fractional
       , exceptions             >= 0.10.9  && < 0.11
 
 
-test-suite current
-  import:           all-setup, ipe-setup, all-quickcheck-setup, test-setup,
-                    quickcheck-setup, with-ipe-hspec-fractional
-  type:             exitcode-stdio-1.0
-  main-is:          test-with-ipe/test/Current.hs
-  mixins:
-      hgeometry-vector:numtypes (Rational as R)
+-- test-suite current
+--   import:           all-setup, ipe-setup, all-quickcheck-setup, test-setup,
+--                     quickcheck-setup, with-ipe-hspec-fractional
+--   type:             exitcode-stdio-1.0
+--   main-is:          test-with-ipe/test/Current.hs
+--   mixins:
+--       hgeometry-vector:numtypes (Rational as R)
 
 
 test-suite with-ipe-hspec

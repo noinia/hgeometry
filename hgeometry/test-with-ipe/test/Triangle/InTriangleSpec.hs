@@ -9,7 +9,7 @@ import           Control.Lens
 import           Data.Foldable
 import           HGeometry
 import           Data.Maybe
-import           HGeometry.Triangle
+import           HGeometry.Triangle.Simple
 import           HGeometry.Polygon
 import           HGeometry.Boundary
 import           HGeometry.Ext

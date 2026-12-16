@@ -26,7 +26,7 @@ import           HGeometry.Box
 import           HGeometry.Polygon.Simple.PossiblyDegenerate
 import           HGeometry.HalfSpace
 import           HGeometry.Intersection
-import           HGeometry.Triangle
+import           HGeometry.Triangle.Simple
 import           GHC.Generics (Generic)
 import           Ipe.Color
 import           Test.QuickCheck
