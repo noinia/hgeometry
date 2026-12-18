@@ -98,13 +98,15 @@ sampleFromPolygon   :: ( SimplePolygon_ polygon point r, Ord r, Real r, UniformR
 sampleFromPolygon p = sampleFromPolygons $ p NonEmpty.:| []
 
 -- | Uniformly samples from a triangle in \(O(1)\) time.
-sampleFromTriangle                                       :: ( Point_ point 2 r, Real r
-                                                            , StatefulGen g m)
-                                                         => Triangle point -> g
-                                                         -> m (Point 2 Double)
-sampleFromTriangle (fmap doubleP -> Triangle v1 v2 v3) g =
+sampleFromTriangle       :: ( Point_ point 2 r, Real r
+                            , Triangle_ triangle side point
+                            , StatefulGen g m)
+                         => triangle -> g -> m (Point 2 Double)
+sampleFromTriangle tri g =
     f <$> uniformRM (0, 1) g <*> uniformRM (0, 1) g
   where
+    Vector3 v1 v2 v3 = doubleP <$> tri^.corners
+
     f       :: Double -> Double -> Point 2 Double
     f a' b' = let (a, b) = if a' + b' > 1 then (1 - a', 1 - b') else (a', b')
                   u = v2 .-. v1

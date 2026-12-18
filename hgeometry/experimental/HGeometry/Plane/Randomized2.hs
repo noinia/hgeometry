@@ -5,6 +5,7 @@ module HGeometry.Plane.Randomized2
 
 import           Data.Bifoldable
 import           Data.Foldable
+import           HGeometry.Triangle
 import           HGeometry.Plane
 import           HGeometry.Ext
 import           HGeometry.Point.Either

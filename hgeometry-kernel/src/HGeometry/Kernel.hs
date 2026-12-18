@@ -33,5 +33,5 @@ import HGeometry.HyperPlane
 import HGeometry.HalfSpace
 import HGeometry.Transformation
 import HGeometry.Intersection
-import HGeometry.Triangle (Triangle, Triangle_(..), ConstructableTriangle_(..))
+import HGeometry.Triangle (Triangle_(..), ConstructableTriangle_(..))
 import HGeometry.Properties

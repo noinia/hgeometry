@@ -30,7 +30,7 @@ import HGeometry.PlaneGraph
 import HGeometry
 import HGeometry.Polygon
 import HGeometry.Polygon.Convex.Instances ()
-import HGeometry.Triangle
+import HGeometry.Triangle.Simple
 import Ipe hiding (pages)
 import Ipe.Color
 import HGeometry.Plane.RenderProps
@@ -447,9 +447,9 @@ convert (Material.RGB r g b) = realToFrac <$> RGB r g b
 
 -- | Given a camera and a set of colored triangles in R^3, renders the
 -- triangles as they are visible from the camera
-renderToIpe              :: forall set triangle point r.
+renderToIpe              :: forall set triangle point side r.
                             ( Foldable1 set, Functor set
-                            , Triangle_ triangle point
+                            , Triangle_ triangle side point
                             , Point_ point 3 r, Real r, Fractional r
                             , HasRenderProps triangle
 
@@ -482,8 +482,8 @@ renderToIpe camera scene =
       Just h  -> evalAt q h
 
 -- | Get the supporting plane of the triangle (as a non-vertical plane)
-supportingPlane   :: forall triangle point r.
-                     (Triangle_ triangle point, Point_ point 3 r, Fractional r, Eq r)
+supportingPlane   :: forall triangle point side r.
+                     (Triangle_ triangle side point, Point_ point 3 r, Fractional r, Eq r)
                   => triangle -> Maybe (Plane r)
 supportingPlane t = asNonVerticalHyperPlane @(HyperPlane 3 r) $ hyperPlaneThrough (t^.corners)
 

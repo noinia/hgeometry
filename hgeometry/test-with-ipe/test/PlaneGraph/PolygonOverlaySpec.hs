@@ -20,10 +20,10 @@ import HGeometry.Ext
 import HGeometry.Instances ()
 import HGeometry.PlaneGraph
 import HGeometry.Point
-import HGeometry.Vector
-import HGeometry.Intersection
 import HGeometry.Triangle.Simple
 import HGeometry.Polygon
+import HGeometry.LineSegment
+import HGeometry.Properties
 import HGeometry.Polygon.Convex.Instances ()
 import HGeometry.Polygon.WithHoles
 import Ipe

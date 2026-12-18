@@ -269,8 +269,8 @@ instance Arbitrary PointInTriangle where
 
 -- | Given a triangle and a vector of coefficients, use it to produce a point inside
 -- the triangle
-barrycentric :: Triangle (Point 2 R) -> Vector 3 R -> Point 2 R
-barrycentric (Triangle (Point a) (Point b) (Point c)) (normalize -> Vector3 x y z) =
+barrycentric :: Triangle_ triangle side (Point 2 R) => triangle -> Vector 3 R -> Point 2 R
+barrycentric (Triangle_ (Point a) (Point b) (Point c)) (normalize -> Vector3 x y z) =
     Point $ (x *^ a) ^+^ (y *^ b) ^+^ (z *^ c)
 
 -- | Normalize the vector w.r.t the sum of the coefficients.

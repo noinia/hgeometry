@@ -22,7 +22,15 @@ import           System.OsPath
 import           Ipe
 import           Data.List (sort)
 import           Data.Foldable (Foldable(..))
-import           HGeometry.Kernel
+import           HGeometry.Triangle
+import           HGeometry.Point
+import           HGeometry.Vector
+import           HGeometry.HalfSpace
+import           HGeometry.Transformation
+import           HGeometry.Properties
+import           HGeometry.Line
+import           HGeometry.Intersection
+import           HGeometry.HyperPlane
 import           HGeometry.Plane.BruteForce
 import           Test.Hspec
 import           Test.Hspec.QuickCheck
@@ -51,7 +59,7 @@ import           HGeometry.Plane.Voronoi
 
 -- | Generate a triangular domain, and a non-empty list of points
 -- strictly inside the domain.
-data Queries = Queries (Triangle (Point 2 R)) (NonEmpty (Point 2 R))
+data Queries = Queries (Triangle () (Point 2 R)) (NonEmpty (Point 2 R))
              deriving (Show,Eq,Generic)
 
 instance Arbitrary Queries where
@@ -76,11 +84,11 @@ testBarrycentric = prop "test barrycentric" $
                      \(Queries t pts) -> all (`intersects` t) pts
 
 -- | Generates arbitary points in a triangle
-arbitraryPointsInTriangle   :: Triangle (Point 2 R) -> Gen [Point 2 R]
+arbitraryPointsInTriangle   :: Triangle () (Point 2 R) -> Gen [Point 2 R]
 arbitraryPointsInTriangle t = do seed <- arbitrary
                                  n    <- arbitrary
                                  let gen = mkStdGen seed
-                                     t'  :: Triangle (Point 2 Double)
+                                     t'  :: Triangle () (Point 2 Double)
                                      t'  = t&vertices.coordinates %~ realToFrac
 
                                      sample g = over coordinates realToFrac
@@ -89,7 +97,7 @@ arbitraryPointsInTriangle t = do seed <- arbitrary
 
 -- | Generate arbitrary pints in the intersection of a triangle and a an other region.
 arbitraryPointInIntersection             :: Point 2 R `HasIntersectionWith` region
-                                         => Triangle (Point 2 R) -> region -> Gen [Point 2 R]
+                                         => Triangle () (Point 2 R) -> region -> Gen [Point 2 R]
 arbitraryPointInIntersection domain cone =
   filter (`intersects` cone) <$>  arbitraryPointsInTriangle domain
 
@@ -268,7 +276,7 @@ instance Arbitrary MyPlanes where
 verifyCellProperties :: Spec
 verifyCellProperties = describe "verifying cell properties" $ do
   prop "cells convex" $
-    \(MyPlanes planes) (domain :: Triangle (Point 2 R)) ->
+    \(MyPlanes planes) (domain :: Triangle () (Point 2 R)) ->
       let env = lowerEnvelopeOn domain planes
       in not (null env) ==>
            ipeCounterExample env $
@@ -439,7 +447,7 @@ mkCone a incoming outgoing = Cone a (negated incoming :+ ()) (outgoing :+ ())
 -- * Debugging things
 
 
-data Input' plane = Input' (Triangle (Point 2 R))
+data Input' plane = Input' (Triangle () (Point 2 R))
                           (NESet.NESet plane)
                           [Point 2 R] -- possible queries
                   deriving (Show,Read)
@@ -546,7 +554,7 @@ testIpe inFp outFp = do
     (points, domain) <- runIO $ do
         inFp' <- getDataFileName ([osp|test-with-ipe/VoronoiDiagram/|] <> inFp)
         (points' :: NonEmpty (Point 2 R :+ _))   <- NonEmpty.fromList <$> readAllFrom inFp'
-        (domain' :: Triangle (Point 2 R) :+ _):_ <- readAllFrom inFp'
+        (domain' :: Triangle () (Point 2 R) :+ _):_ <- readAllFrom inFp'
         pure (points'&mapped.extra %~ fromMaybe blue . (^.stroke)
              ,domain'^.core)
 
@@ -589,7 +597,7 @@ testVD = writeIpeFile [osp|vd.ipe|]
 
   where
     vd =   voronoiDiagramIn domain myPoints
-    domain = Triangle (Point2 (-200) (-200)) (Point2 500 0) (Point2 0 500)
+    domain = mkTriangle (Point2 (-200) (-200)) (Point2 500 0) (Point2 0 500)
 
 
 -- voronoiSpec = describe "Voronoi diagrams again" $ do
@@ -608,8 +616,8 @@ testVD = writeIpeFile [osp|vd.ipe|]
 bugI :: NonEmpty (Point 2 R)
 bugI = Point2 0 0 :| [Point2 0 1,Point2 1 2]
 
-bugDomain ::Triangle (Point 2 R)
-bugDomain = Triangle (Point2 7.75 (-4.5)) (Point2 (-8.85715) 9) (Point2 7.4 (-4.42858))
+bugDomain ::Triangle () (Point 2 R)
+bugDomain = mkTriangle (Point2 7.75 (-4.5)) (Point2 (-8.85715) 9) (Point2 7.4 (-4.42858))
 
 bugX = voronoiDiagramIn bugDomain bugI
 
@@ -684,8 +692,8 @@ missing = describe "black point does not have a region" $ do
     whiteP = Point2 0 (-0.5)
     redP = Point2 2 (-0.5)
 
-    tri :: Triangle (Point 2 R)
-    tri = Triangle (Point2 1 1) (Point2 1 (-2)) (Point2 (-2) 1)
+    tri :: Triangle () (Point 2 R)
+    tri = mkTriangle (Point2 1 1) (Point2 1 (-2)) (Point2 (-2) 1)
 
     sites = NonEmpty.fromList [blackP, whiteP, redP]
     vd    = voronoiDiagramIn tri (toNonEmpty sites)

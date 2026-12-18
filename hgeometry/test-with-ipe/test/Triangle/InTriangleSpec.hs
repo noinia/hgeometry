@@ -7,13 +7,16 @@ module Triangle.InTriangleSpec
 import           System.OsPath
 import           Control.Lens
 import           Data.Foldable
-import           HGeometry
 import           Data.Maybe
 import           HGeometry.Triangle.Simple
 import           HGeometry.Polygon
+import           HGeometry.Point
+import           HGeometry.Line
+import           HGeometry.HalfSpace
 import           HGeometry.Boundary
 import           HGeometry.Ext
 import           HGeometry.Instances()
+import           HGeometry.Intersection
 import           Test.Hspec
 import qualified Data.List.NonEmpty as NonEmpty
 import           Data.List.NonEmpty (NonEmpty(..))

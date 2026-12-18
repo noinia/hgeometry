@@ -23,7 +23,7 @@ import           HGeometry.Point
 import           HGeometry.Polygon
 import           HGeometry.Polygon.Convex.Unbounded
 import           HGeometry.Polygon.Simple.PossiblyDegenerate
-import           HGeometry.Triangle
+import           HGeometry.Triangle.Simple
 import           HGeometry.Vector
 import qualified HGeometry.VoronoiDiagram as VD
 import           HGeometry.VoronoiDiagram.Clipped
