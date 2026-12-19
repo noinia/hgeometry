@@ -43,11 +43,10 @@ import           HGeometry.Plane.LowerEnvelope.Connected.Primitives
 import           Control.DeepSeq
 import           GHC.Generics (Generic)
 import           Witherable
-
-
 import           HGeometry.Polygon
 import           HGeometry.Point.Either
 
+import Debug.Trace
 
 --------------------------------------------------------------------------------
 
@@ -152,6 +151,7 @@ triangulatedLowerEnvelopeOn        :: forall set plane r side.
                                       ( Plane_ plane r, Ord plane, Ord r, Fractional r
                                       , Foldable1 set
                                       -- , Show plane, Show r
+                                      , Show r, Show side
                                       )
                                    => Triangle side (Point 2 r)
                                    -> set plane
@@ -178,9 +178,10 @@ triangulate poly = case toNonEmptyOf vertices poly of
 lowerEnvelopeOn        :: ( Plane_ plane r, Ord plane, Ord r, Fractional r
                           , Foldable1 set
                           -- , Show plane, Show r
+                          , Show r, Show side
                            )
                         => Triangle side (Point 2 r) -> set plane -> BoundedLowerEnvelope r plane
-lowerEnvelopeOn domain = fromVertices domain . bruteForceVertices
+lowerEnvelopeOn domain = fromVertices (traceShowId domain) . bruteForceVertices
 
 
 class (Point_ vertex 2 r) => EnvVertex_ vertex r plane | vertex -> plane, vertex -> r where

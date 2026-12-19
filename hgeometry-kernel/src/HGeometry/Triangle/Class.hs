@@ -12,6 +12,7 @@
 module HGeometry.Triangle.Class
   ( Triangle_(..), pattern Triangle_
   , ConstructableTriangle_(..)
+  , HasCorners(..), HasSides(..)
   , toCounterClockwiseTriangle
   , triangleSignedArea2X
   , intersectingHalfPlanes
@@ -46,16 +47,33 @@ class ( Point_   corner (Dimension corner) (NumType corner)
       , HasEdges triangle triangle
       , Vertex triangle ~ corner
       , Edge triangle ~ side
+      , HasCorners triangle triangle corner corner
+      , HasSides   triangle triangle side side
       )
      => Triangle_ triangle side corner | triangle -> corner
                                        , triangle -> side where
+
+  -- | Lens to access the corners of the triangle (non type changing).
+  corners' :: Lens' triangle (Vector 3 corner)
+  corners' = corners
+
+  -- | Lens to access the sides of the triangle (non type changing).
+  sides' :: Lens' triangle (Vector 3 side)
+  sides' = sides
+
+-- | Types that have 3 corners
+class HasCorners triangle triangle' corner corner' | triangle -> corner
+                                                   , triangle' -> corner'
+                                                    where
   -- | Lens to access the corners of the triangle.
-  corners :: Lens' triangle (Vector 3 corner)
+  corners :: Lens triangle triangle' (Vector 3 corner) (Vector 3 corner')
 
+-- | Types that have 3 sides
+class HasSides triangle triangle' side side' | triangle -> side
+                                             , triangle' -> side'
+                                             where
   -- | Lens to access the sides of the triangle.
-  sides :: Lens' triangle (Vector 3 side)
-
-
+  sides :: Lens triangle triangle' (Vector 3 side) (Vector 3 side')
 
 
 -- | Class representing constructable triangles
@@ -69,8 +87,14 @@ class Triangle_ triangle () corner => ConstructableTriangle_ triangle corner whe
 -- * Ext instances
 
 instance Triangle_ triangle side corner => Triangle_ (triangle :+ extra) side corner where
+
+instance HasCorners triangle triangle' corner corner' =>
+         HasCorners (triangle :+ extra) (triangle' :+ extra) corner corner' where
   corners = core.corners
-  sides   = core.sides
+
+instance HasSides triangle triangle' side side' =>
+         HasSides (triangle :+ extra) (triangle' :+ extra) side side' where
+  sides = core.sides
 
 instance ( ConstructableTriangle_ triangle corner
          , Default extra

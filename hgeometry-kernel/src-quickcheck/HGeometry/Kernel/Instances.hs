@@ -163,9 +163,18 @@ instance ( Arbitrary point, Arbitrary side
          , Point_ point 2 r, Num r, Ord r
          , Eq point
          ) => Arbitrary (Triangle side point) where
-  arbitrary = do t  <- arbitrary
+  arbitrary = do Simple.Triangle a b c <- arbitrary @(Simple.Triangle point)
+                 let (t :: Triangle () point) = mkTriangle a b c
                  sd <- arbitrary
                  pure $ t&Triangle.sides .~ sd
+  shrink t = [ t&Triangle.corners' .~ t'^.Triangle.corners
+                &Triangle.sides'   .~ sd
+             | (t' :: Simple.Triangle point) <- shrink (t^._SimpleTriangle)
+             , sd <- shrink (t^.Triangle.sides)
+             ]
+
+
+
 
 instance (Arbitrary r, Num r, Eq r) => Arbitrary (LineEQ r) where
   arbitrary = LineEQ <$> arbitrary <*> arbitrary

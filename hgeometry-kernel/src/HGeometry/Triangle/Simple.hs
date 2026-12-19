@@ -69,7 +69,12 @@ _TriangleVector = iso (\(MkTriangle v) -> v) MkTriangle
 
 instance ( Point_ point (Dimension point) (NumType point), HasEdges (Triangle point) (Triangle point)
          ) => Triangle_ (Triangle point) () point where
+
+
+instance HasCorners (Triangle point) (Triangle point') point point' where
   corners = _TriangleVector
+
+instance HasSides (Triangle point) (Triangle point) () () where
   sides f t = t <$ f (pure ()) -- create a Vector 3 () for the sides and apply f to it
 
 instance ( Point_ point (Dimension point) (NumType point)

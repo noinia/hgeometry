@@ -73,9 +73,18 @@ instance HasEdges geom geom'
           => HasEdges (ElementF material geom) (ElementF material geom') where
   edges = elValue .> edges
 
-instance Triangle_ triangle side point  => Triangle_ (ElementF material triangle) side point where
+
+instance HasCorners triangle triangle' corner corner' =>
+         HasCorners (ElementF material triangle)
+                    (ElementF material triangle') corner corner' where
   corners = elValue.corners
+
+instance HasSides triangle triangle' side side' =>
+         HasSides (ElementF material triangle)
+                  (ElementF material triangle') side side' where
   sides = elValue.sides
+
+instance Triangle_ triangle side point => Triangle_ (ElementF material triangle) side point where
 
 --------------------------------------------------------------------------------
 

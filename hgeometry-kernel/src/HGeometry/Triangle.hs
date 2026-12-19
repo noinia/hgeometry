@@ -101,23 +101,14 @@ type instance NumType   (Triangle side point) = NumType point
 
 instance ( Point_ point (Dimension point) (NumType point)
          ) => Triangle_ (Triangle side point) side point where
-  corners = cornersImpl
+
+instance HasCorners (Triangle side point) (Triangle side point') point point' where
+  corners f (TriangleWithSideInfo vs es) = (\vs' -> TriangleWithSideInfo vs' es) <$> f vs
   {-# INLINE corners #-}
-  sides = sidesImpl
+
+instance HasSides (Triangle side point) (Triangle side' point) side side' where
+  sides f (TriangleWithSideInfo vs es) = TriangleWithSideInfo vs <$> f es
   {-# INLINE sides #-}
-
--- | more generic implementation of corners
-cornersImpl :: Lens (Triangle side point) (Triangle side point')
-                    (Vector 3 point) (Vector 3 point')
-cornersImpl f (TriangleWithSideInfo vs es) = (\vs' -> TriangleWithSideInfo vs' es) <$> f vs
-{-# INLINE cornersImpl #-}
-
--- | Type changing implementation of sides
-sidesImpl :: Lens (Triangle side point) (Triangle side' point)
-                    (Vector 3 side) (Vector 3 side')
-sidesImpl f (TriangleWithSideInfo vs es) = TriangleWithSideInfo vs <$> f es
-{-# INLINE sidesImpl #-}
-
 
 instance ( Point_ point (Dimension point) (NumType point)
          ) => ConstructableTriangle_ (Triangle () point) point where
@@ -126,27 +117,27 @@ instance ( Point_ point (Dimension point) (NumType point)
 instance HasVertices' (Triangle side point) where
   type Vertex   (Triangle side point) = point
   type VertexIx (Triangle side point) = Int -- make this an AtMostThree?
-  vertexAt i = cornersImpl.iix i
+  vertexAt i = corners.iix i
   numVertices = const 3
 
 instance HasVertices (Triangle side point) (Triangle side point') where
-  vertices = cloneIndexedTraversal1 (cornersImpl.components)
+  vertices = cloneIndexedTraversal1 (corners.components)
 
 instance HasEdges' (Triangle side point) where
   type Edge  (Triangle side point)  = side
   -- ^ Indices are taken modulo 3, The edges of a Triangle a b c are ordered (a,b), (b,c),
   -- (c,a)
   type EdgeIx (Triangle side point) = Int
-  edgeAt i = sidesImpl.iix i
+  edgeAt i = sides.iix i
   {-# INLINE edgeAt #-}
   numEdges = const 3
 
 instance HasEdges (Triangle side point) (Triangle side' point) where
-  edges = sidesImpl .> itraversed
+  edges = sides .> itraversed
   {-# INLINE edges #-}
 
 instance HasPoints (Triangle side point) (Triangle side point') point point' where
-  allPoints = cornersImpl.components
+  allPoints = corners.components
 
 instance ( DefaultTransformByConstraints (Triangle side point) d r
          , Point_ point d r

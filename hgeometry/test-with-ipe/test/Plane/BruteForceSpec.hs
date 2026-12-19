@@ -55,6 +55,8 @@ import           Debug.Trace
 import           Test.Util
 import           HGeometry.Plane.Voronoi
 
+import qualified Test.QuickCheck as QuickCheck
+import Data.Semigroup
 --------------------------------------------------------------------------------
 
 -- | Generate a triangular domain, and a non-empty list of points
@@ -272,18 +274,34 @@ newtype MyPlanes = MyPlanes (NESet.NESet MyPlane)
 instance Arbitrary MyPlanes where
   arbitrary = MyPlanes <$> arbitrary `suchThat` ((>= 3) . length)
 
+foo = QuickCheck.sample (arbitrary :: Gen (Triangle () (Point 2 R)))
+
+
+bar = do (domain : _) <- QuickCheck.sample' (arbitrary :: Gen (Triangle () (Point 2 R)))
+         (MyPlanes planes : _) <- QuickCheck.sample' arbitrary
+         let env = lowerEnvelopeOn domain planes
+         print (domain,planes, env)
+         print "woei"
+         print $ ifoldMap (\h cell -> All $
+                                -- counterexample (show (h,cell)) $
+                                -- ipeCounterExample (cell, domain) $
+                                verifyConvex cell
+                           ) env
+
+
+
 
 verifyCellProperties :: Spec
 verifyCellProperties = describe "verifying cell properties" $ do
   prop "cells convex" $
     \(MyPlanes planes) (domain :: Triangle () (Point 2 R)) ->
-      let env = lowerEnvelopeOn domain planes
+      let env = traceShow (domain,planes,env) $ lowerEnvelopeOn (traceShowId domain) (traceShowId planes)
       in not (null env) ==>
            ipeCounterExample env $
            ifoldMap (\h cell -> Every $
                                 counterexample (show (h,cell)) $
                                 ipeCounterExample (cell, domain) $
-                                verifyConvex cell
+                                traceShow (domain,cell) $ verifyConvex cell
 
                     ) env
 
