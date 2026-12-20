@@ -17,7 +17,7 @@ $O(n^2 \log n)$ solution.
 
 > import Control.Lens((^..))
 > import Data.Ix
-> import HGeometry.Triangle
+> import HGeometry.Triangle.Simple
 > import HGeometry.Point
 > import HGeometry.Polygon.Class
 > import HGeometry.Polygon.Convex
