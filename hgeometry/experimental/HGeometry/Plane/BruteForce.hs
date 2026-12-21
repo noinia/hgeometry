@@ -256,7 +256,7 @@ computeCellIn domain h vs = fmap mkVertex <$> boundedCommonIntersection halfPlan
     -- | For each relevant other plane h', define the halfplane where h is cheaper than h'
     -- (and include the boundary of the trianlge)
     halfPlanes :: NonEmpty (HalfPlane r plane)
-    halfPlanes = toNonEmpty ((:+ Nothing) <$> traceShowWith ("halfPlanes",) (intersectingHalfPlanes domain))
+    halfPlanes = toNonEmpty ((:+ Nothing) <$> intersectingHalfPlanes domain)
               <> foldMap1 (NonEmpty.fromList . mapMaybe' asHalfPlane . planesOf) vs
                  -- note that each vertex has at least three defining
                  -- planes, one of which is h itself. So each plane

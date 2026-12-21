@@ -108,25 +108,18 @@ verticesIn depth gen0 domain hs
                       -> Set (EnvVertex r plane)
        recurse h cell = case conflictListOf cell of
                           IsEmpty       -> mempty
-                          IsNonEmpty cl -> verticesIn (depth+1) gen cell' (NESet.insert h cl)
-                                        -- FIXME: we can just use: 'cell' rather htan cell'
+                          IsNonEmpty cl ->
+                                     verticesIn (depth+1) gen cell' (definers h cell <> cl)
+                                        -- FIXME: we can just use: 'cell' rather than cell'
          where cell' = (^.asPoint) <$> cell
 
 
        -- | Tag the vertex with whether it lies in the closure of the
        -- | domain, and its conflict list
        mkVertex   :: EnvVertex r plane -> EnvVertex r plane :+ (Bool, Set plane)
-       mkVertex v = v :+ ( v `intersects` domain
+       mkVertex v = v :+ ( v `inDomain` domain
                          , computeConflictList v
                          )
-         -- FIXME: intersects or intersects the interior?
-         -- We should rerturn True iff v is 1) interior or 2) on the upper boundary
-
-       -- intersectsDomain :: NonEmpty (Prism'' r plane) -> Maybe (NonEmpty (Prism'' r plane))
-       -- intersectsDomain = NonEmpty.nonEmpty
-       --                  . NonEmpty.filter (`intersects` domain)
-       --   -- TODO we may be able to use the bools about vertex locations already to speed this up
-
 
        computeConflictList v = let v' = location v
                                in Set.filter (\h -> verticalSideTest v' h == GT) rest
@@ -138,6 +131,13 @@ type V r plane = OriginalOrExtra (EnvVertex r plane :+ (Bool, Set plane))
                                  ((Point 2 r :+ r)  :+ (Bool, Set plane))
 
 type Prism'' r plane = Triangle InOrExcluded (V r plane)
+
+-- | Given the plane h bounding the prism from above, computes the definers of the prism.
+-- i.e. all planes that contribute to the definition of the prism.
+definers   :: Ord plane => plane -> Prism'' r plane -> NESet.NESet plane
+definers h = NESet.insertSet h . foldMap (\case
+               Original (v :+ _) -> foldMap Set.singleton v
+               Extra _           -> mempty)
 
 -- type BoundedLowerEnvelope'' r plane =
 --   MonoidalMap plane (ConvexPolygon (V r plane))

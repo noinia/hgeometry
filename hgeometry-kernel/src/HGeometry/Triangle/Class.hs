@@ -218,12 +218,12 @@ inTriangle q t = case (q `inHalfSpace`) <$> intersectingHalfPlanes @(LinePV 2 r)
   Vector3 _          _          Outside    -> StrictlyOutside
 
   Vector3 Inside     Inside     Inside     -> StrictlyInside
-  Vector3 OnBoundary OnBoundary _          -> OnBoundaryVertex 2
+  Vector3 OnBoundary OnBoundary _          -> OnBoundaryVertex 1
       -- this swallows the cae that all three are onBoundary (which means the triangle is )
       -- actually just a point
-  Vector3 OnBoundary _          OnBoundary -> OnBoundaryVertex 1
-  Vector3 _          OnBoundary OnBoundary -> OnBoundaryVertex 3
+  Vector3 OnBoundary _          OnBoundary -> OnBoundaryVertex 0
+  Vector3 _          OnBoundary OnBoundary -> OnBoundaryVertex 2
 
-  Vector3 OnBoundary _          _          -> OnBoundaryEdge 1
-  Vector3 _          OnBoundary _          -> OnBoundaryEdge 2
-  Vector3 _          _          OnBoundary -> OnBoundaryEdge 3
+  Vector3 OnBoundary _          _          -> OnBoundaryEdge 0
+  Vector3 _          OnBoundary _          -> OnBoundaryEdge 1
+  Vector3 _          _          OnBoundary -> OnBoundaryEdge 2

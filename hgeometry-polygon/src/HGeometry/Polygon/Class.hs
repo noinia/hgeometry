@@ -45,7 +45,6 @@ import           HGeometry.Properties
 import           HGeometry.Triangle
 import qualified HGeometry.Triangle.Simple as Simple
 import           HGeometry.Vector
-import           Hiraffe.Graph
 
 --------------------------------------------------------------------------------
 -- ^ A class for items that have an outer boundary.
