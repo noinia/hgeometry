@@ -124,10 +124,10 @@ triangleSignedArea2X                   :: ( Num r
                                           , Triangle_ triangle side corner
                                           ) => triangle -> r
 triangleSignedArea2X (Triangle_ a b c) = sum [ p^.xCoord * q^.yCoord - q^.xCoord * p^.yCoord
-                                             | (p,q) <- edges
+                                             | (p,q) <- edges'
                                              ]
   where
-    edges = [(a,b),(b,c),(c,a)]
+    edges' = [(a,b),(b,c),(c,a)]
 {-# INLINE triangleSignedArea2X #-}
 
 -- | Make sure that the triangles vertices are given in counter clockwise order

@@ -11,6 +11,8 @@ import HGeometry.Line
 import HGeometry.Number.Real.Rational
 import HGeometry.Point
 import HGeometry.Triangle.Simple
+import HGeometry.Triangle(InOrExcluded(..), )
+import qualified HGeometry.Triangle as T
 import HGeometry.Vector
 import HGeometry.Kernel.Instances()
 import Test.Hspec
@@ -21,6 +23,8 @@ import Test.QuickCheck.Instances ()
 --------------------------------------------------------------------------------
 
 type R = RealNumber 10
+
+
 
 spec :: Spec
 spec = describe "intersection tests" $ do
@@ -38,7 +42,7 @@ spec = describe "intersection tests" $ do
             --     `shouldBe` Nothing
           prop "inTriangle same as inTriangleFrac" $
             \(q :: Point 2 R) (t :: Triangle (Point 2 R)) ->
-              (q `inTriangle` t) `shouldBe` (q `inTriangleFrac` t)
+              asPointLocationResult (q `inTriangle` t) `shouldBe` (q `inTriangleFrac` t)
           prop "onTriangle same as onTriangleFrac" $ \(q :: Point 2 R)
                                                       (t :: Triangle (Point 2 R)) ->
               (q `intersects` t) `shouldBe` (q `onTriangleFrac` t)
@@ -88,16 +92,16 @@ spec = describe "intersection tests" $ do
 testTagUpperSides :: Spec
 testTagUpperSides = describe "tagUpperSides test" $ do
            it "nonVertical" $ do
-              let t :: Triangle InOrExcluded (Point 2 R)
-                  t = tagUpperSides (mkTriangle origin (Point2 10 1) (Point2 1 10))
+              let t :: T.Triangle InOrExcluded (Point 2 R)
+                  t = T.tagUpperSides (mkTriangle origin (Point2 10 1) (Point2 1 10))
               t^.sides `shouldBe` Vector3 Excluded Included Included
            it "left vertical" $ do
-              let t :: Triangle InOrExcluded (Point 2 R)
-                  t = tagUpperSides (mkTriangle origin (Point2 10 1) (Point2 0 10))
+              let t :: T.Triangle InOrExcluded (Point 2 R)
+                  t = T.tagUpperSides (mkTriangle origin (Point2 10 1) (Point2 0 10))
               t^.sides `shouldBe` Vector3 Excluded Included Included
            it "right vertical" $ do
-              let t :: Triangle InOrExcluded (Point 2 R)
-                  t = tagUpperSides (mkTriangle origin (Point2 10 1) (Point2 10 10))
+              let t :: T.Triangle InOrExcluded (Point 2 R)
+                  t = T.tagUpperSides (mkTriangle origin (Point2 10 1) (Point2 10 10))
               t^.sides `shouldBe` Vector3 Excluded Excluded Included
 
 --------------------------------------------------------------------------------

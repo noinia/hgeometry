@@ -39,7 +39,6 @@ import HGeometry.Properties
 import HGeometry.Transformation
 import HGeometry.Triangle.Class
 import HGeometry.Vector
-import Hiraffe.Graph
 import qualified HGeometry.Triangle.Simple as Simple
 import Data.Bifoldable
 import Data.Bitraversable

@@ -32,7 +32,6 @@ import HGeometry.Properties
 import HGeometry.Transformation
 import HGeometry.Triangle.Class
 import HGeometry.Vector
-import Hiraffe.Graph
 import Text.Read
 
 --------------------------------------------------------------------------------

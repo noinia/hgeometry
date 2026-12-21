@@ -41,12 +41,12 @@ coneTriangleBoundaryIntersections cone (fmap (^.asPoint) -> Triangle a b c) =
     intersectionPoints (leftBoundary cone) <> intersectionPoints (rightBoundary cone)
   where
     intersectionPoints (HalfLine o v :+ _) =
-      flip foldMap sides' $ \side -> case HalfLine (o^.asPoint) v `intersect` side of
+      flip foldMap sides'' $ \side -> case HalfLine (o^.asPoint) v `intersect` side of
         Nothing                                       -> []
         Just (HalfLine_x_LineSegment_Point p)         -> [p]
         Just (HalfLine_x_LineSegment_LineSegment seg) -> [seg^.start,seg^.end]
 
-    sides' = [ ClosedLineSegment a b
-             , ClosedLineSegment b c
-             , ClosedLineSegment c a
-             ]
+    sides'' = [ ClosedLineSegment a b
+              , ClosedLineSegment b c
+              , ClosedLineSegment c a
+              ]
