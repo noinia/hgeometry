@@ -291,7 +291,7 @@ findMaxWith cmp pg = pg^.outerBoundaryVertexAt (worker 0 n)
 inConvex :: ( ConvexPolygon_ convexPolygon point r
             , Point_ queryPoint 2 r, Num r, Ord r)
          => queryPoint -> convexPolygon
-         -> PointLocationResultWith (VertexIx convexPolygon)
+         -> PointLocationResultWith (VertexIx convexPolygon) (VertexIx convexPolygon)
 inConvex (view asPoint -> q) poly
   | q `intersects` leftEdge  = OnBoundaryEdge n
   | q `intersects` rightEdge = OnBoundaryEdge 0
@@ -314,6 +314,7 @@ inConvex (view asPoint -> q) poly
       where c = (a+b) `div` 2
 
     point x = poly^.outerBoundaryVertexAt x.asPoint
+  -- FIXME: we should distinguish between on an edge and on an endpoint
 
 instance ConvexPolygon_ (ConvexPolygonF f point) point r
          => HasInPolygon (ConvexPolygonF f point) point r where

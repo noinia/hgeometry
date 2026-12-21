@@ -1,4 +1,5 @@
 {-# LANGUAGE UndecidableInstances #-}
+{-# LANGUAGE TemplateHaskell #-}
 {- HLINT ignore "Avoid lambda using `infix`" -}
 --------------------------------------------------------------------------------
 -- |
@@ -16,8 +17,12 @@ module HGeometry.Triangle
   , module HGeometry.Triangle.Class
 
   , Simple.LineTriangleIntersection(..)
+  , InOrExcluded(..)
+  , _Included, _Excluded
+  , tagUpperSides
   ) where
 
+import Data.Finitary
 import qualified Data.Functor.Apply as Apply
 import Control.Lens
 import Data.Foldable1
@@ -26,7 +31,8 @@ import HGeometry.Box.Boxable
 import HGeometry.Ext
 import HGeometry.HalfLine
 import HGeometry.Intersection
-import HGeometry.Line.PointAndVector
+import HGeometry.Line
+import HGeometry.HyperPlane.Class
 import HGeometry.LineSegment
 import HGeometry.Point
 import HGeometry.Properties
@@ -199,3 +205,31 @@ instance ( Point_ corner 2 r, Point_ vertex 2 r, Num r, Ord r
 instance (Point_ vertex 2 r, Fractional r, Eq r
          ) => HasPickInteriorPoint (Triangle side vertex) 2 r where
   pointInteriorTo = pointInteriorTo . toSimpleTriangle
+
+
+
+--------------------------------------------------------------------------------
+
+-- | Whether a side is included or excluded
+data InOrExcluded = Excluded | Included
+          deriving (Show,Read,Eq,Ord,Generic)
+
+makePrisms ''InOrExcluded
+
+instance Finitary InOrExcluded
+
+
+-- | Given a CCW Triangle, tag it with whether or not the side should
+-- be included or not. A side is included if it is an upper boundary
+-- of the triangle (or a left boundary in case the side is vertical).
+tagUpperSides   :: (Point_ point 2 r, Ord r, Fractional r
+                   ) => Triangle side point -> Triangle InOrExcluded point
+tagUpperSides t@(Triangle_ a b c) = t&sides .~ Vector3 (classify a b c)
+                                                       (classify b c a)
+                                                       (classify c a b)
+  where
+    f b' = if b' then Included else Excluded
+    classify u v other = f $ case lineThrough u v of
+      VerticalLineThrough x -> other^.xCoord > x
+      NonVertical l         -> verticalSideTest other l == LT
+   -- TODO: it should be possible to write this without the fractional constraint.

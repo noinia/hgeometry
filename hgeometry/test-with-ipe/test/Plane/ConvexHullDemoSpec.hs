@@ -63,11 +63,14 @@ upperHullWith loweEnv = foldMap toTriangles
                       . fmap (\p -> dualHyperPlane p :+ p)
 
 -- | Our bounded domain
-boundedDomain :: Num r => Triangle () (Point 2 r)
+boundedDomain :: forall r. (Num r, Eq r) => Triangle InOrExcluded (Point 2 r)
 boundedDomain =
-      mkTriangle (Point2 (negate maxX) (negate maxY))
-                 (Point2 (negate maxX) maxY)
-                 (Point2 (10 * maxX) 0)
+      mkCCWTriangle (Point2 (negate maxX) (negate maxY))
+                    (Point2 (negate maxX) maxY)
+                    (Point2 (10 * maxX) 0)
+        & sides @(Triangle () (Point 2 r))
+                .~ pure Excluded
+
   where
     maxX = 10000
     maxY = 20000

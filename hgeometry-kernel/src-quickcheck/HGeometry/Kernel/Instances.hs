@@ -254,3 +254,6 @@ instance (Arbitrary r, Arbitrary point, Arbitrary edge, Num r, Ord r, Point_ poi
                                 ccw (origin @(Point 2 r)) (Point l) (Point r') == CW)
                  Vector2 x y <- arbitrary
                  pure $ Cone a (l :+ x) (r :+ y)
+
+instance Arbitrary InOrExcluded where
+  arbitrary = (\b -> if b then Included else Excluded) <$> arbitrary

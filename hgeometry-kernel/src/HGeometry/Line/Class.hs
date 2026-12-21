@@ -37,7 +37,8 @@ class Line_ line d r | line -> d
                       , Num r
                       ) => point -> Vector d r -> line
 
--- | Construct a line through two points.
+-- | Construct a line through two points p and q. If we regard the
+-- line as oriented, it is oriented from p to q.
 --
 -- >>> lineThrough origin (Point2 4 5) :: LinePV 2 Int
 -- LinePV (Point2 0 0) (Vector2 4 5)

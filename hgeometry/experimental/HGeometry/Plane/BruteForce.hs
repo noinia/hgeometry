@@ -15,6 +15,7 @@ module HGeometry.Plane.BruteForce
 
 
   , computeCellIn, otherPlanes
+  , inDomain
   ) where
 
 import           HGeometry.Sign
@@ -123,17 +124,10 @@ type BoundedLowerEnvelope r plane = BoundedLowerEnvelope' (EnvVertex r plane) r 
 type BoundedLowerEnvelope' v r plane =
   MonoidalMap plane (ConvexPolygon (Vertex' v r plane))
 
-
--- | Whether a side is included or excluded
-data InOrExcluded = Excluded | Included
-          deriving (Show,Read,Eq,Ord)
-
---  TODO: prims's shoudl be triangle InOrExcluded
-
 -- | A prism is just a triangle.
-type Prism r plane = Triangle () (Vertex' (EnvVertex r plane) r plane)
+type Prism r plane = Triangle InOrExcluded (Vertex' (EnvVertex r plane) r plane)
 -- | Prism
-type Prism' v r plane = Triangle () (Vertex' v r plane)
+type Prism' v r plane = Triangle InOrExcluded (Vertex' v r plane)
 
 -- | A triangulated version of our (bounded) Lower envelope
 type TriangulatedLowerEnvelope r plane = TriangulatedLowerEnvelope' (EnvVertex r plane) r plane
@@ -147,13 +141,12 @@ type TriangulatedLowerEnvelope' v r plane =
 -- lower envelope on the domain.
 --
 -- The union of all triangles covers the domain.
-triangulatedLowerEnvelopeOn        :: forall set plane r side.
+triangulatedLowerEnvelopeOn        :: forall set plane r.
                                       ( Plane_ plane r, Ord plane, Ord r, Fractional r
                                       , Foldable1 set
-                                      -- , Show plane, Show r
-                                      , Show r, Show side
+                                      , Show plane, Show r
                                       )
-                                   => Triangle side (Point 2 r)
+                                   => Triangle InOrExcluded (Point 2 r)
                                    -> set plane
                                    -> TriangulatedLowerEnvelope r plane
 triangulatedLowerEnvelopeOn domain = fmap triangulate . lowerEnvelopeOn domain
@@ -163,11 +156,16 @@ triangulatedLowerEnvelopeOn domain = fmap triangulate . lowerEnvelopeOn domain
 
 
 
--- | produce a set of triangles for the convex polygon
-triangulate      :: Point_ vertex 2 r => ConvexPolygon vertex -> NonEmpty (Triangle () vertex)
+-- | Produce a set of CCW oriented triangles for the convex polygon.
+--
+
+triangulate      :: (Point_ vertex 2 r, Ord r, Fractional r) => ConvexPolygon vertex
+                 -> NonEmpty (Triangle InOrExcluded vertex)
 triangulate poly = case toNonEmptyOf vertices poly of
-  v0 :| (v:vs) -> NonEmpty.zipWith (mkTriangle v0) (v :| vs) (NonEmpty.fromList vs)
-  _            -> error "triangulate: absurd"
+    v0 :| (v:vs) -> NonEmpty.zipWith (mkTriangle' v0) (v :| vs) (NonEmpty.fromList vs)
+    _            -> error "triangulate: absurd"
+  where
+    mkTriangle' a b c = tagUpperSides $ mkTriangle a b c
 
 
 -- | Given a domain and a set of planes; computes for each plane the region at which it is
@@ -177,10 +175,10 @@ triangulate poly = case toNonEmptyOf vertices poly of
 --
 lowerEnvelopeOn        :: ( Plane_ plane r, Ord plane, Ord r, Fractional r
                           , Foldable1 set
-                          -- , Show plane, Show r
-                          , Show r, Show side
+                          , Show plane, Show r
                            )
-                        => Triangle side (Point 2 r) -> set plane -> BoundedLowerEnvelope r plane
+                        => Triangle InOrExcluded (Point 2 r)
+                        -> set plane -> BoundedLowerEnvelope r plane
 lowerEnvelopeOn domain = fromVertices (traceShowId domain) . bruteForceVertices
 
 
@@ -248,7 +246,7 @@ mapMaybe' f = mapMaybe f . NonEmpty.toList
 computeCellIn             :: forall plane vertex corner side r.
                                    ( Plane_ plane r, Ord plane, Ord r, Fractional r
                                    , EnvVertex_ vertex r plane, Point_ corner 2 r
-                                   -- , Show plane, Show r, Show vertex, Show corner
+                                   , Show plane, Show r, Show vertex, Show corner, Show side
                                    )
                           => Triangle side corner
                           -> plane
@@ -258,7 +256,7 @@ computeCellIn domain h vs = fmap mkVertex <$> boundedCommonIntersection halfPlan
     -- | For each relevant other plane h', define the halfplane where h is cheaper than h'
     -- (and include the boundary of the trianlge)
     halfPlanes :: NonEmpty (HalfPlane r plane)
-    halfPlanes = toNonEmpty ((:+ Nothing) <$> intersectingHalfPlanes domain)
+    halfPlanes = toNonEmpty ((:+ Nothing) <$> traceShowWith ("halfPlanes",) (intersectingHalfPlanes domain))
               <> foldMap1 (NonEmpty.fromList . mapMaybe' asHalfPlane . planesOf) vs
                  -- note that each vertex has at least three defining
                  -- planes, one of which is h itself. So each plane
@@ -307,10 +305,11 @@ computeCellIn domain h vs = fmap mkVertex <$> boundedCommonIntersection halfPlan
 fromVertices        :: forall plane vertex corner side r.
                        ( Plane_ plane r, Ord plane, Ord r, Fractional r
                        , EnvVertex_ vertex r plane, Point_ corner 2 r
-                       -- , Show plane, Show r, Show vertex, Show corner
+                       , Show plane, Show r, Show vertex, Show corner, Show side
                        )
                     => Triangle side corner -> Set vertex
                     -> BoundedLowerEnvelope' vertex r plane
+fromVertices domain | traceShow ("fromVertices",domain) False = undefined
 fromVertices domain = imapMaybe (computeCellIn domain) . foldMap collect
   where
     -- | For each plane h; collects the vertices that appear on the region corresponding to h
@@ -318,6 +317,7 @@ fromVertices domain = imapMaybe (computeCellIn domain) . foldMap collect
     collect v = foldMap (\h -> MonoidalMap.singleton h (NonEmpty.singleton v)) (planesOf v)
                -- note: this uses the Foldable instance on EndVertex; which
                -- essentially folds over the planes defining the vertex :)
+
 
 -- | Given a plane h, and a vector of planes, return the other two planes; not h.
 otherPlanes :: Eq plane => plane -> Vector 3 plane -> Vector 2 plane
@@ -330,18 +330,43 @@ otherPlanes h (Vector3 h1 h2 h3)
 
 --------------------------------------------------------------------------------
 
--- | Computes the vertifces that lie strictly inside the given triangle
+-- | Computes the vertifces that lie strictly inside the given CCW triangle
+--
+-- pre: the input triangle is CCW
 bruteForceVerticesIn        :: (  Plane_ plane r, Ord plane, Point_ corner 2 r
                                , Ord r, Fractional r, Foldable set)
-                            => Triangle side corner -> set plane -> Set (EnvVertex r plane)
-bruteForceVerticesIn domain = Set.filter (`strictlyInside` domain) . bruteForceVertices
+                            => Triangle InOrExcluded corner
+                            -> set plane -> Set (EnvVertex r plane)
+bruteForceVerticesIn domain = Set.filter (`inDomain` domain) . bruteForceVertices
+
+-- | Test if the query point lies in the given domain.
+--
+-- pre: the domain must be a CCW triangle
+inDomain :: ( Point_ query 2 r
+            , Point_ corner 2 r, Ord r, Fractional r
+            ) => query -> Triangle InOrExcluded corner -> Bool
+inDomain q t = let t' = tagUpperSides t in case q `inTriangle` t' of
+    StrictlyInside     -> True
+    StrictlyOutside    -> False
+    OnBoundaryVertex _ -> False
+    OnBoundaryEdge i   -> isIncluded (t^?!edgeAt i)
+    -- the order in which we do the matches is important;
+    -- checking strictly inside/outside may require less precision
 
 
-strictlyInside            :: ( Point_ point 2 r
-                             , Triangle_ triangle side corner
-                             , Point_ corner 2 r, Ord r, Num r)
-                          => point -> triangle -> Bool
-q `strictlyInside` domain = inTriangle q domain == Inside
+-- | Test whether we are an isIncluded
+isIncluded :: InOrExcluded -> Bool
+isIncluded = \case
+  Included -> True
+  Excluded -> False
+
+
+
+-- strictlyInside            :: ( Point_ point 2 r
+--                              , Triangle_ triangle side corner
+--                              , Point_ corner 2 r, Ord r, Num r)
+--                           => point -> triangle -> Bool
+-- q `strictlyInside` domain = inTriangle q domain == StrictlyInside
 
 --   all ((q^.asPoint) `intersects`) (intersectingHalfPlanes domain)
 -- -- FIXME!!!

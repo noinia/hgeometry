@@ -82,6 +82,24 @@ spec = describe "intersection tests" $ do
           it "open interval intersects" $
             ((1.0 :: R) `inInterval` OpenInterval 0 (1 :: R) ) `shouldBe` Outside
 
+          testTagUpperSides
+--------------------------------------------------------------------------------
+
+testTagUpperSides :: Spec
+testTagUpperSides = describe "tagUpperSides test" $ do
+           it "nonVertical" $ do
+              let t :: Triangle InOrExcluded (Point 2 R)
+                  t = tagUpperSides (mkTriangle origin (Point2 10 1) (Point2 1 10))
+              t^.sides `shouldBe` Vector3 Excluded Included Included
+           it "left vertical" $ do
+              let t :: Triangle InOrExcluded (Point 2 R)
+                  t = tagUpperSides (mkTriangle origin (Point2 10 1) (Point2 0 10))
+              t^.sides `shouldBe` Vector3 Excluded Included Included
+           it "right vertical" $ do
+              let t :: Triangle InOrExcluded (Point 2 R)
+                  t = tagUpperSides (mkTriangle origin (Point2 10 1) (Point2 10 10))
+              t^.sides `shouldBe` Vector3 Excluded Excluded Included
+
 --------------------------------------------------------------------------------
 
 -- | Implementation of InTriangle that uses Fractional

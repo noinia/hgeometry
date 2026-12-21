@@ -40,28 +40,12 @@ import           Ipe.Color
 --
 lowerEnvelopeOn'            :: ( Plane_ plane r, Ord plane, Ord r, Fractional r
                               , Foldable1 set, RandomGen gen
-                              , Show plane, Show r, Show side, IpeWriteText r
+                              , Show plane, Show r, IpeWriteText r
                               )
-                           => gen -> Triangle side (Point 2 r) -> set plane
+                           => gen -> Triangle InOrExcluded (Point 2 r) -> set plane
                            -> BoundedLowerEnvelope r plane
 lowerEnvelopeOn' gen domain = fromVertices domain . verticesIn 0 gen domain
                             . foldMap1 NESet.singleton
-
-
--- FIXME: it seems the issue is that we may need to discover vertices that are on the boundary
--- yet our function discovers only vertices strictly in the interior.
-
-
--- | Test if the query point lies in the domain; meaning either strictly inside it
--- or on an upper boundary
-inDomain            :: queryPoint -> triangle -> Bool
-q `inDomain` domain = undefined
-
-
--- TODO: Tag the edges with whether they are the "upper boundary" or the "lower boundary"
--- tagEdges :: Triangle corner -> Triangle
-
-
 
 -- | Randomized algorithm to compute the vertices of the lower
 -- | envelope in the given triangular domain.
@@ -72,17 +56,17 @@ q `inDomain` domain = undefined
 --
 -- This makes sure that if we have some existing triangulation, we only report a
 -- vertex once.
-verticesIn               :: forall gen plane corner side r.
+verticesIn               :: forall gen plane corner r.
                             ( Plane_ plane r, Ord r, Fractional r
                             , RandomGen gen
                             , Ord plane
                             , Point_ corner 2 r
 
-                            , Show r, Show plane, Show corner, Show side, IpeWriteText r
+                            , Show r, Show plane, Show corner, IpeWriteText r
                             )
                          => Int -- TODO: remove
                          -> gen
-                         -> Triangle side corner
+                         -> Triangle InOrExcluded corner
                          -> NESet plane
                          -> Set (EnvVertex r plane)
 verticesIn depth gen0 domain hs
@@ -153,7 +137,7 @@ verticesIn depth gen0 domain hs
 type V r plane = OriginalOrExtra (EnvVertex r plane :+ (Bool, Set plane))
                                  ((Point 2 r :+ r)  :+ (Bool, Set plane))
 
-type Prism'' r plane = Triangle () (V r plane)
+type Prism'' r plane = Triangle InOrExcluded (V r plane)
 
 -- type BoundedLowerEnvelope'' r plane =
 --   MonoidalMap plane (ConvexPolygon (V r plane))

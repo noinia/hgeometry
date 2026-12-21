@@ -20,9 +20,9 @@ module HGeometry.Triangle.Class
   , inTriangle
   -- * Re-exports from Hiraffe
   , HasVertices(..), HasVertices'(..)
+  , HasEdges(..), HasEdges' (..)
   ) where
 
-import Data.Foldable1
 import Data.Default
 import HGeometry.Ext
 import Control.Lens
@@ -32,7 +32,7 @@ import HGeometry.Line.PointAndVector
 import HGeometry.Point
 import HGeometry.Properties (NumType, Dimension)
 import HGeometry.Vector
-import Hiraffe.Graph.Class (HasVertices(..), HasVertices'(..), HasEdges, HasEdges' (Edge))
+import Hiraffe.Graph.Class (HasVertices(..), HasVertices'(..), HasEdges(..), HasEdges' (..))
 import HGeometry.Boundary
 
 --------------------------------------------------------------------------------
@@ -81,6 +81,11 @@ class Triangle_ triangle () corner => ConstructableTriangle_ triangle corner whe
   -- | Construct a triangle from its three vertices.
   mkTriangle :: corner -> corner -> corner -> triangle
 
+  -- | Construct a CCW triangle from its three vertices.
+  mkCCWTriangle       :: ( Num r, Eq r
+                         , Point_ corner 2 r
+                         ) => corner -> corner -> corner -> triangle
+  mkCCWTriangle u v w = toCounterClockwiseTriangle $ mkTriangle u v w
 
 
 --------------------------------------------------------------------------------
@@ -198,11 +203,27 @@ fromBarricentric (Vector3 a b c) (Triangle_ p q r) = let f = view vector in
                                                        Point $ a *^ f p ^+^ b *^ f q ^+^ c *^ f r
 
 
-
-
--- | Test where the query point lies with respect to the triangle
-inTriangle   :: forall point triangle side corner r.
+-- | Test if a point lies in a triangle, and if so on which side or vertex the point lies
+inTriangle     :: forall point triangle side corner r.
                 ( Point_ corner 2 r
-                , Point_ point 2 r, Ord r, Num r, Triangle_ triangle side corner)
-             => point -> triangle -> PointLocationResult
-inTriangle q = foldMap1 (q `inHalfSpace`) . intersectingHalfPlanes @(LinePV 2 r)
+                , Point_ point 2 r, Ord r, Num r, Triangle_ triangle side corner
+                , Num (EdgeIx triangle), Num (VertexIx triangle)
+                )
+                => point
+                -> triangle
+                -> PointLocationResultWith (EdgeIx triangle) (VertexIx triangle)
+inTriangle q t = case (q `inHalfSpace`) <$> intersectingHalfPlanes @(LinePV 2 r) t of
+  Vector3 Outside    _          _          -> StrictlyOutside
+  Vector3 _          Outside    _          -> StrictlyOutside
+  Vector3 _          _          Outside    -> StrictlyOutside
+
+  Vector3 Inside     Inside     Inside     -> StrictlyInside
+  Vector3 OnBoundary OnBoundary _          -> OnBoundaryVertex 2
+      -- this swallows the cae that all three are onBoundary (which means the triangle is )
+      -- actually just a point
+  Vector3 OnBoundary _          OnBoundary -> OnBoundaryVertex 1
+  Vector3 _          OnBoundary OnBoundary -> OnBoundaryVertex 3
+
+  Vector3 OnBoundary _          _          -> OnBoundaryEdge 1
+  Vector3 _          OnBoundary _          -> OnBoundaryEdge 2
+  Vector3 _          _          OnBoundary -> OnBoundaryEdge 3

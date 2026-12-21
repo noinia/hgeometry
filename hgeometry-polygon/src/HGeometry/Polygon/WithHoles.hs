@@ -253,9 +253,9 @@ instance ( HoleContainer h nonEmpty vertex
       tri    = Triangle u v w
       diag   = LinePV (u^.asPoint) (w .-. u)
       farthest p
-        | p `inTriangle` tri == Inside =
+        | p `inTriangle` tri == StrictlyInside =
             Just (Max (Arg (p `squaredEuclideanDistTo` diag) p))
-        | otherwise         = Nothing
+        | otherwise                            = Nothing
   -- The overall strategy follows the "a polygon can be triangulated
   -- argument". I.e. the idea is as follows: we find the leftmost
   -- vertex v, and its two neighbours u and w. If uwv is a triangle of
