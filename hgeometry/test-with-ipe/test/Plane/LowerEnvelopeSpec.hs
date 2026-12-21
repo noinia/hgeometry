@@ -115,7 +115,7 @@ instance ( Point_ point 2 r, Fractional r, Ord r, Ord point
          )
          => HasDefaultIpeOut (VoronoiDiagram' vertex point) where
   type DefaultIpeOut (VoronoiDiagram' vertex point) = Group
-  defIO = ipeGroup . zipWith render (cycle $ drop 3 basicNamedColors)
+  defIO = ipeGroup . zipWith render (cycle $ NonEmpty.drop 3 basicNamedColors)
         . toList . NEMap.assocs . VD.asMap
     where
       render color (site, voronoiRegion) = iO' $ ipeGroup
@@ -684,7 +684,7 @@ renderToIpe fp mkEnv hs = case connectedLowerEnvelopeWith mkEnv hs of
                  pure env
     where
       out :: [IpeObject R]
-      out = zipWith render (cycle $ drop 3 basicNamedColors)
+      out = zipWith render (cycle $ NonEmpty.drop 3 basicNamedColors)
           . toList . NEMap.assocs . HGeometry.Plane.LowerEnvelope.asMap $ env
 
       -- render :: IpeColor R -> (Point 3 R, Definers plane) -> IpeObject R

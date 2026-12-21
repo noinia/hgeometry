@@ -2,6 +2,7 @@ module HGeometry.Plane.Voronoi
   ( BoundedVoronoiDiagram
   , voronoiDiagramIn
   , voronoiDiagramIn'
+  , voronoiDiagramInWith
 
   , closestAt
   , closestAt'
@@ -44,6 +45,10 @@ voronoiDiagramIn :: ( Point_ point 2 r, Ord r, Fractional r
 voronoiDiagramIn = voronoiDiagramInWith BruteForce.lowerEnvelopeOn
 
 -- | Computes the voronoi diagram in a given region.
+--
+--
+-- pre: - The region contains all vertices of the Voronoi diagram.
+--      - The Voronoi diagram has at least one vertex (i.e. the points are not all collinear)
 --
 -- uses a randomized algorithm.
 voronoiDiagramIn'     :: ( Point_ point 2 r, Ord r, Fractional r

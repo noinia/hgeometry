@@ -118,7 +118,7 @@ instance ( Fractional r, Ord r, Point_ point 2 r
          )
          => HasDefaultIpeOut (ClippedVoronoiDiagram point) where
   type DefaultIpeOut (ClippedVoronoiDiagram point) = Group
-  defIO = ipeGroup . zipWith render (cycle $ drop 3 basicNamedColors)
+  defIO = ipeGroup . zipWith render (cycle $ NonEmpty.drop 3 basicNamedColors)
         . toList . NEMap.assocs . view _ClippedVoronoiDiagram
     where
       render                             :: IpeColor r -> (point, ClippedMDCell r _ _)

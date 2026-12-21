@@ -38,6 +38,9 @@ import           Ipe.Color
 --
 -- The union of these regions covers the domain.
 --
+-- pre: - The domain contains all vertices of the lower envelope diagram.
+--      - The lower envelope has at least one vertex
+--
 lowerEnvelopeOn'            :: ( Plane_ plane r, Ord plane, Ord r, Fractional r
                               , Foldable1 set, RandomGen gen
                               , Show plane, Show r, IpeWriteText r
@@ -396,7 +399,7 @@ debugDraw str env = unsafePerformIO $ do
                                     -- . foo
                                     ) prisms
 
-    colors = basicNamedColors
+    colors = toList basicNamedColors
 
     -- foo :: Triangle side corner -> Triangle side corner
     -- foo tri@(Triangle_ a b c) | ccw a b c == CoLinear = traceShowWith ("BOOM",) tri

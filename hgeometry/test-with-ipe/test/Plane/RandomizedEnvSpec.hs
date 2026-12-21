@@ -4,22 +4,27 @@
 module Plane.RandomizedEnvSpec
   where
 
+import HGeometry.Point.Either
+import           HGeometry.VoronoiDiagram.ViaLowerEnvelope (pointToPlane)
+import Data.Foldable1
 import           Prelude hiding (zipWith)
 import           Data.Maybe
 import           Golden
 import           Control.Lens hiding (Prism)
 import           System.OsPath
 import           Ipe
+import qualified Data.Set as Set
 import           System.Random
 import           Data.Foldable (Foldable(..))
 import           HGeometry.Kernel
 import           HGeometry.Triangle
-import           HGeometry.Plane.BruteForce
+import           HGeometry.Polygon.Convex
+import           HGeometry.Plane.BruteForce as BruteForce
 import           Plane.BruteForceSpec(drawVD, verticesOf)
 import           Test.Hspec
 import           Test.Hspec.QuickCheck
 import           Test.Hspec.WithTempFile
-import           Test.QuickCheck hiding (Positive, Negative)
+import           Test.QuickCheck hiding (Positive, Negative, vector)
 import           Test.QuickCheck.Instances ()
 import           R
 import           Plane.LowerEnvelopeSpec (MyPlane(..))
@@ -42,11 +47,23 @@ spec = describe "Lower envelope tests" $ do
 
 --------------------------------------------------------------------------------
 
-data SameAsBruteForce = SameAsBruteForce (Input3 MyPlane)
-                                         (Triangle InOrExcluded (Point 2 R)) StdGen
+-- | Compute the set of vertices inside the given domain
+voronoiVerticesIn         :: (Point_ point 2 r, Ord point
+                             , Ord r, Fractional r, Functor set, Foldable set)
+                          => Triangle InOrExcluded (Point 2 r)
+                          -> set point -> Set.Set (EnvVertex r (_ :+ point))
+voronoiVerticesIn domain = bruteForceVerticesIn domain
+                         . fmap (\p -> pointToPlane p :+ p)
+
+
+
+
+
+data SameAsBruteForce plane = SameAsBruteForce (Input3 plane)
+                                               (Triangle InOrExcluded (Point 2 R)) StdGen
   deriving (Show)
 
-instance Arbitrary SameAsBruteForce where
+instance (Arbitrary plane, Ord plane, Show plane) => Arbitrary (SameAsBruteForce plane) where
   arbitrary = SameAsBruteForce <$> arbitrary <*> arbitrary <*> arbitrary
   shrink (SameAsBruteForce hs@(Input3 planes) tri gen)
     | length planes > 11 = [ SameAsBruteForce hs' tri gen
@@ -54,12 +71,75 @@ instance Arbitrary SameAsBruteForce where
                            ]
     | otherwise = []
 
+
+colors :: NonEmpty (IpeColor R)
+colors = NonEmpty.cycle basicNamedColors
+
+
+----------------------------------------
+-- normalize the coordinates of an Env Vertex
+newtype WeakEnvVertex r plane = WeakV (EnvVertex r plane)
+        deriving (Show)
+type instance NumType   (WeakEnvVertex r plane) = r
+type instance Dimension (WeakEnvVertex r plane) = 2
+
+unWeak :: Iso (WeakEnvVertex r plane) (WeakEnvVertex r' plane')
+              (EnvVertex r plane) (EnvVertex r' plane')
+unWeak = coerced
+
+instance HasVector (WeakEnvVertex r plane) (WeakEnvVertex r plane) where
+  vector = unWeak.vector
+instance HasCoordinates (WeakEnvVertex r plane) (WeakEnvVertex r plane) where
+  coordinates = unWeak.coordinates
+
+instance Affine_ (WeakEnvVertex r plane) 2 r
+instance Point_ (WeakEnvVertex r plane) 2 r
+
+planesOf :: Ord plane => EnvVertex r plane -> Set.Set plane
+planesOf = foldMap Set.singleton
+
+instance (Ord plane, Eq r) => Eq (WeakEnvVertex r plane) where
+  (WeakV u) == (WeakV v) = f u == f v
+    where
+      f w = (planesOf w, location w)
+
+instance (Ord plane, Ord r) => Ord (WeakEnvVertex r plane) where
+  (WeakV u) `compare` (WeakV v) = f u `compare` f v
+    where
+      f w = (planesOf w, location w)
+
+
+normalize :: ConvexPolygon (Vertex' (EnvVertex r site) r site) ->
+             ConvexPolygon (Vertex' (WeakEnvVertex r site) r site)
+normalize = over (vertices._Original) WeakV
+--------------------------------------------------------------------------------
+
+
 randomizedSameAsBruteForce = describe "randomized same as brute force" $ do
     xprop "randomized2 same as (new) brute force" $
-      \(SameAsBruteForce (Input3 planes) domain gen) ->
+      \((SameAsBruteForce (Input3 planes) domain gen) :: SameAsBruteForce MyPlane)->
         verticesOf (Randomized.verticesIn 0 gen domain planes)
         ===
         verticesOf (bruteForceVerticesIn domain planes)
+
+
+    xprop "same voronoi diagram as brute force" $
+    -- this property is too strong; we only need the equality for vertices in
+    -- the region. The counterexmple it currently finds contains some intersection
+    -- of a region that does not contribute any vertices.
+      \((SameAsBruteForce (Input3 points') domain gen) :: SameAsBruteForce (Point 2 R)) ->
+        let points = NonEmpty.zipWith (:+) (toNonEmpty points') colors
+            vd     = normalize <$> voronoiDiagramIn' gen domain points
+            bruteF = normalize <$> voronoiDiagramInWith BruteForce.lowerEnvelopeOn domain points
+        in counterexample (show points) $
+           ipeCounterExample (points, domain, vd) $
+             ipeCounterExample bruteF $
+             not (null (voronoiVerticesIn domain points)) ==>
+               vd
+               ===
+               bruteF
+        --
+
 
     prop "manual" $
       let planes :: NESet.NESet (Plane R)
@@ -130,7 +210,19 @@ testIpe inFp outFp = do
                (addStyleSheet opacitiesStyle $ singlePageFromContent out)
 
 
+
+-- degenPoints = NonEmpty.fromList [
+
+--                                 ]
+
+
+
+
 debug :: IO ()
 debug = withArgs ["--seed", "197949337" ] $
-        hspec $ testIpe [osp|bar.ipe|]
-                        [osp|bar_randomized_out|]
+        hspec spec
+        -- hspec $ testIpe [osp|bar.ipe|]
+        --                 [osp|bar_randomized_out|]
+
+
+--------------------------------------------------------------------------------

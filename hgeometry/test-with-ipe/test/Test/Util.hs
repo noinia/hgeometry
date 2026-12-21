@@ -17,7 +17,8 @@ module Test.Util
 import           Control.Lens
 import qualified Data.List as List
 import Data.Map.Monoidal qualified as MonoidalMap
--- import qualified Data.Set as Set
+import qualified Data.List.NonEmpty as NonEmpty
+import Data.List.NonEmpty(NonEmpty(..))
 import           HGeometry.Ext
 import           HGeometry.Point
 import           HGeometry.Vector
@@ -243,11 +244,9 @@ instance (Arbitrary plane, Ord plane) => Arbitrary (Input3 plane) where
 
 -- | Assign distinct colors in some reasonable manner
 assignColors :: NESet.NESet (Point 2 r) -> NESet.NESet (Point 2 r :+ IpeColor r)
-assignColors = snd . mapAccumLStrictlyMonotonic f (cycle basicNamedColors)
+assignColors = snd . mapAccumLStrictlyMonotonic f (NonEmpty.cycle basicNamedColors)
   where
-    f cs p = case cs of
-      (c:colors') -> (colors', p :+ c)
-      _           -> error "absurd"
+    f (c:|colors') p = (NonEmpty.fromList colors', p :+ c)
 
 -- | mapAccumL; assuming the function is stritly monotonic; thus producing no duplicates.
 mapAccumLStrictlyMonotonic      :: (s -> a -> (s, b)) -> s -> NESet.NESet a -> (s, NESet.NESet b)

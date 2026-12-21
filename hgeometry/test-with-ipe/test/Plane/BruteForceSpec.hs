@@ -461,7 +461,7 @@ uniqueOn f = snd . foldr (\x (s,b) -> let y = f x in (Set.insert y s, b && Set.n
 --------------------------------------------------------------------------------
 
 colors :: [IpeColor R]
-colors = cycle (drop 3 basicNamedColors <> toList (namedSet myColors))
+colors = cycle (NonEmpty.drop 3 basicNamedColors <> toList (namedSet myColors))
 
 myColors :: Map.Map _ (IpeValue (RGB R))
 myColors = nonRepeated allColors
