@@ -4,6 +4,7 @@
 module Plane.RandomizedEnvSpec
   where
 
+import Ipe.Draw
 import HGeometry.Point.Either
 import           HGeometry.VoronoiDiagram.ViaLowerEnvelope (pointToPlane)
 import Data.Foldable1
@@ -47,24 +48,13 @@ spec = describe "Lower envelope tests" $ do
 
 --------------------------------------------------------------------------------
 
--- | Compute the set of vertices inside the given domain
-voronoiVerticesIn         :: (Point_ point 2 r, Ord point
-                             , Ord r, Fractional r, Functor set, Foldable set)
-                          => Triangle InOrExcluded (Point 2 r)
-                          -> set point -> Set.Set (EnvVertex r (_ :+ point))
-voronoiVerticesIn domain = bruteForceVerticesIn domain
-                         . fmap (\p -> pointToPlane p :+ p)
-
-
-
-
-
 data SameAsBruteForce plane = SameAsBruteForce (Input3 plane)
                                                (Triangle InOrExcluded (Point 2 R)) StdGen
   deriving (Show)
 
 instance (Arbitrary plane, Ord plane, Show plane) => Arbitrary (SameAsBruteForce plane) where
-  arbitrary = SameAsBruteForce <$> arbitrary <*> arbitrary <*> arbitrary
+  arbitrary = SameAsBruteForce
+           <$> arbitrary <*> (toCounterClockwiseTriangle <$> arbitrary) <*> arbitrary
   shrink (SameAsBruteForce hs@(Input3 planes) tri gen)
     | length planes > 11 = [ SameAsBruteForce hs' tri gen
                            | hs' <- shrink hs
@@ -109,10 +99,45 @@ instance (Ord plane, Ord r) => Ord (WeakEnvVertex r plane) where
       f w = (planesOf w, location w)
 
 
-normalize :: ConvexPolygon (Vertex' (EnvVertex r site) r site) ->
-             ConvexPolygon (Vertex' (WeakEnvVertex r site) r site)
-normalize = over (vertices._Original) WeakV
+-- normalize :: ConvexPolygon (BoundedVertex (EnvVertex r site) r site) ->
+--              ConvexPolygon (BoundedVertex (WeakEnvVertex r site) r site)
+-- normalize = over (vertices._Original) WeakV
+
+
 --------------------------------------------------------------------------------
+
+
+squareMark = "mark/square(sx)"
+
+--------------------------------------------------------------------------------
+
+
+bug = prop "same voronoi vertices as brute force" $
+      \((SameAsBruteForce (Input3 points') domain gen) :: SameAsBruteForce (Point 2 R)) ->
+        let points = NonEmpty.zipWith (:+) (toNonEmpty points') colors
+            vv     = Set.map WeakV $ voronoiVerticesIn' gen domain points
+            bruteF = Set.map WeakV $ voronoiVerticesInWith bruteForceVerticesIn domain points
+            vd     = voronoiDiagramIn' gen domain points
+            vdB    = voronoiDiagramIn domain points
+        in counterexample (show points) $
+           counterexample (show vv) $
+           counterexample (show vd) $
+           counterexample (show vdB) $
+           ipeCounterExample (points, domain
+                             -- , [ draw @(Ipe R) [ stroke ?~ blue
+                             --                   ]
+                             --          (Symbol (v^.asPoint) squareMark)
+                             --   | v <- toList vv
+                             --   ]
+                             , [ draw @(Ipe R) [ stroke ?~ red ]
+                                      (Symbol (v^.asPoint) squareMark)
+                               | v <- toList bruteF
+                               ]
+                             , vdB
+                             ) $
+               vv
+               ===
+               bruteF
 
 
 randomizedSameAsBruteForce = describe "randomized same as brute force" $ do
@@ -122,24 +147,7 @@ randomizedSameAsBruteForce = describe "randomized same as brute force" $ do
         ===
         verticesOf (bruteForceVerticesIn domain planes)
 
-
-    xprop "same voronoi diagram as brute force" $
-    -- this property is too strong; we only need the equality for vertices in
-    -- the region. The counterexmple it currently finds contains some intersection
-    -- of a region that does not contribute any vertices.
-      \((SameAsBruteForce (Input3 points') domain gen) :: SameAsBruteForce (Point 2 R)) ->
-        let points = NonEmpty.zipWith (:+) (toNonEmpty points') colors
-            vd     = normalize <$> voronoiDiagramIn' gen domain points
-            bruteF = normalize <$> voronoiDiagramInWith BruteForce.lowerEnvelopeOn domain points
-        in counterexample (show points) $
-           ipeCounterExample (points, domain, vd) $
-             ipeCounterExample bruteF $
-             not (null (voronoiVerticesIn domain points)) ==>
-               vd
-               ===
-               bruteF
-        --
-
+    bug
 
     prop "manual" $
       let planes :: NESet.NESet (Plane R)
@@ -219,8 +227,8 @@ testIpe inFp outFp = do
 
 
 debug :: IO ()
-debug = withArgs ["--seed", "197949337" ] $
-        hspec spec
+debug = withArgs ["--seed", "1346844591" ] $
+        hspec bug
         -- hspec $ testIpe [osp|bar.ipe|]
         --                 [osp|bar_randomized_out|]
 

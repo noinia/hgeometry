@@ -92,7 +92,7 @@ verticesIn depth gen0 domain hs
        -- and its conflict list
        env :: TriangulatedLowerEnvelope'' r plane
        env = debugDraw ("env " <> show depth) $
-             triangulate . withExtraConflictLists rest <$> fromVertices domain vs
+             triangulate . withExtraConflictLists domain rest <$> fromVertices domain vs
 
        -- | Compute the vertices of the sample using a brute force manner
        vs = Set.mapMonotonic mkVertex $ bruteForceVertices rs
@@ -130,17 +130,24 @@ verticesIn depth gen0 domain hs
 
 
 -- Every vertex is tagged with whether it lies in the domain, and its conflict list.
-type V r plane = OriginalOrExtra (EnvVertex r plane :+ (Bool, Set plane))
-                                 ((Point 2 r :+ r)  :+ (Bool, Set plane))
+type V r plane = BoundedVertex (EnvVertex r plane) r plane :+ (Bool, Set plane)
 
 type Prism'' r plane = Triangle InOrExcluded (V r plane)
 
 -- | Given the plane h bounding the prism from above, computes the definers of the prism.
 -- i.e. all planes that contribute to the definition of the prism.
 definers   :: Ord plane => plane -> Prism'' r plane -> NESet.NESet plane
-definers h = NESet.insertSet h . foldMap (\case
-               Original (v :+ _) -> foldMap Set.singleton v
-               Extra _           -> mempty)
+definers h = NESet.insertSet h . foldMap ((\case
+                        ProperVertex v          -> foldMap Set.singleton v
+                        EdgeIntersection _ _ vs -> foldMap Set.singleton vs
+                        DomainCorner _ _        -> mempty
+                                         ) . view core)
+  -- TODO: we should not need all definers of a proper vertex
+  -- only the ones that that appear on an edge; which means
+  -- that we need tonly planes that appear at least twice.
+
+  -- TODO: I think the definers already include h. In particular for the edgeIntersection
+  -- I think we should only need the h' plane
 
 -- type BoundedLowerEnvelope'' r plane =
 --   MonoidalMap plane (ConvexPolygon (V r plane))
@@ -149,18 +156,28 @@ definers h = NESet.insertSet h . foldMap (\case
 type TriangulatedLowerEnvelope'' r plane =
   MonoidalMap plane (NonEmpty (Prism'' r plane))
 
-withExtraConflictLists    :: (Plane_ plane r, Ord r, Num r, Ord plane
-                             )
-                          => Set plane
-                          -> ConvexPolygon (OriginalOrExtra
-                                               (EnvVertex r plane :+ (Bool, Set plane))
-                                               (Point 2 r :+ r)
-                                           )
-                          -> ConvexPolygon (V r plane)
-withExtraConflictLists hs = over (vertices._Extra) $ \p@(Point2 x y :+ z) ->
-                              p :+ (False, computeConflictList (Point3 x y z))
+-- | Compute the conflict lists of the extra vertices, i.e. the corners of the
+-- domain and the intersection points on the boundary.
+withExtraConflictLists           :: (Plane_ plane r, Ord r, Fractional r
+                                    , Ord plane, Point_ corner 2 r
+                                    )
+                                 => Triangle InOrExcluded corner
+                                 -> Set plane
+                                 -> ConvexPolygon
+                                       (BoundedVertex (EnvVertex r plane :+ (Bool, Set plane))
+                                                                 r plane
+
+                                       )
+                                 -> ConvexPolygon (V r plane)
+withExtraConflictLists domain hs = over vertices $ \case
+      ProperVertex (v :+ cl)    -> ProperVertex v            :+ cl
+      DomainCorner p z          -> DomainCorner p z          :+ (False, computeConflictList p z)
+      EdgeIntersection p z defs -> let inside = p `inDomain` domain
+                                       cl     = computeConflictList p z
+                                   in  EdgeIntersection p z defs :+ (inside, cl)
   where
-    computeConflictList q = Set.filter (\h -> verticalSideTest q h == GT) hs
+    computeConflictList (Point2 x y) z = let q = Point3 x y z in
+                                         Set.filter (\h -> verticalSideTest q h == GT) hs
                             -- TODO: this should use the batched point loc, but whatever.
 
 
@@ -178,11 +195,14 @@ n0 = 10
 
 -- | computes the conflict list of a prism
 conflictListOf :: Ord plane
-               => Triangle side
-                           (OriginalOrExtra (orig :+ (bool,Set plane))
-                                            (extra :+ (bool,Set plane))
-                           ) -> Set plane
-conflictListOf = foldMap (bifoldMap (^.extra._2) (^.extra._2))
+               => Triangle side (v :+ (bool, Set plane)) -> Set plane
+conflictListOf = foldOf (folded.extra._2)
+
+                           -- OriginalOrExtra (orig :+ (bool,Set plane))
+                           --                  (extra :+ (bool,Set plane))
+
+
+-- foldMap (bifoldMap (^.extra._2) (^.extra._2))
 
   -- toListOf (folded.both.extra._2.folded)
 
@@ -406,16 +426,16 @@ debugDraw str env = unsafePerformIO $ do
     --                           | otherwise = tri
 
 
-    printConflicts prism = mapM_ (\v -> let theConflicts = v^.extra'._2
+    printConflicts prism = mapM_ (\v -> let theConflicts = v^.extra._2
                                         in if null theConflicts
                                            then pure ()
-                                           else print (v^.asPoint, v^.extra'._2)
+                                           else print (v^.asPoint, v^.extra._2)
                                  ) prism
 
     conflicts :: Prism'' r plane -> Set plane
-    conflicts = foldOf (folded.extra'._2)
+    conflicts = foldOf (folded.extra._2)
 
-    extra'     :: Getting k (OriginalOrExtra (a :+ e) (b :+ e)) e
-    extra' f s = case s of
-       Original (_ :+ e) -> s <$ f e
-       Extra    (_ :+ e) -> s <$ f e
+    -- extra'     :: Getting k (OriginalOrExtra (a :+ e) (b :+ e)) e
+    -- extra' f s = case s of
+    --    Original (_ :+ e) -> s <$ f e
+    --    Extra    (_ :+ e) -> s <$ f e

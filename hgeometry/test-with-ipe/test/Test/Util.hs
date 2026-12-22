@@ -316,7 +316,7 @@ instance ( IsDrawable (Ipe r) a
          , IsDrawable (Ipe r) b
          , IsDrawable (Ipe r) c
          , IsDrawable (Ipe r) d
-         , NumType a ~ r, NumType b ~ r, NumType c ~ r, NumType c ~ r
+         , NumType a ~ r, NumType b ~ r, NumType c ~ r, NumType d ~ r
          , HasCommonAttributes (AttrOf (Ipe r) a) r Maybe
          , HasCommonAttributes (AttrOf (Ipe r) b) r Maybe
          , HasCommonAttributes (AttrOf (Ipe r) c) r Maybe
@@ -329,6 +329,28 @@ instance ( IsDrawable (Ipe r) a
       , draw @(Ipe r) [ commonAttributes %~ apply ats ] c
       , draw @(Ipe r) [ commonAttributes %~ apply ats ] d
       ]
+
+instance ( IsDrawable (Ipe r) a
+         , IsDrawable (Ipe r) b
+         , IsDrawable (Ipe r) c
+         , IsDrawable (Ipe r) d
+         , IsDrawable (Ipe r) e
+         , NumType a ~ r, NumType b ~ r, NumType c ~ r, NumType d ~ r, NumType e ~ r
+         , HasCommonAttributes (AttrOf (Ipe r) a) r Maybe
+         , HasCommonAttributes (AttrOf (Ipe r) b) r Maybe
+         , HasCommonAttributes (AttrOf (Ipe r) c) r Maybe
+         , HasCommonAttributes (AttrOf (Ipe r) d) r Maybe
+         , HasCommonAttributes (AttrOf (Ipe r) e) r Maybe
+         ) => IsDrawable (Ipe r) (a,b,c,d,e) where
+  type AttrOf (Ipe r) (a,b,c,d,e) = CommonAttributes r Maybe
+  draw ats (a,b,c,d,e) = mconcat
+      [ draw @(Ipe r) [ commonAttributes %~ apply ats ] a
+      , draw @(Ipe r) [ commonAttributes %~ apply ats ] b
+      , draw @(Ipe r) [ commonAttributes %~ apply ats ] c
+      , draw @(Ipe r) [ commonAttributes %~ apply ats ] d
+      , draw @(Ipe r) [ commonAttributes %~ apply ats ] e
+      ]
+
 
 instance IsDrawable backend g => IsDrawable backend (NESet.NESet g) where
   type AttrOf backend (NESet.NESet g) = AttrOf backend g

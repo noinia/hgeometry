@@ -7,7 +7,9 @@ module HGeometry.Plane.BruteForce
   , TriangulatedLowerEnvelope, TriangulatedLowerEnvelope'
   , BoundedLowerEnvelope, BoundedLowerEnvelope'
   , Prism, Prism'
-  , Vertex'
+  , BoundedVertex(..)
+  , mapPlane
+
   , EnvVertex(..), location, extraDefiners
 
   , fromVertices
@@ -28,7 +30,6 @@ import           Data.Set (Set)
 import qualified Data.Set as Set
 import           Data.Foldable1
 import           HGeometry.HalfPlane.CommonIntersection.Bounded
-import           Data.Maybe (fromMaybe)
 import           HGeometry.Kernel
 import           HGeometry.Ext
 import           Data.List.NonEmpty (NonEmpty(..))
@@ -45,7 +46,6 @@ import           Control.DeepSeq
 import           GHC.Generics (Generic)
 import           Witherable
 import           HGeometry.Polygon
-import           HGeometry.Point.Either
 
 import Debug.Trace
 
@@ -112,22 +112,65 @@ instance Foldable1 (EnvVertex r) where
 
 --------------------------------------------------------------------------------
 
--- | Vertices in our bounded envelopes are either real vertices, or dummy vertices
-type Vertex' v r plane = OriginalOrExtra v (Point 2 r :+ r)
+-- | Vertices in the bounded lower envelope are either:
+--
+-- - proper intersections of three planes
+-- - Corners of the domain
+-- - intersections of some projected edge with the boundary of the domain.
+data BoundedVertex v r plane = ProperVertex v
+                             | DomainCorner (Point 2 r) r -- the height
+                             | EdgeIntersection (Point 2 r) r (Vector 2 plane)
+                               -- ^ the defining planes
+                             deriving (Show,Eq,Ord)
+
+type instance NumType   (BoundedVertex v r plane) = r
+type instance Dimension (BoundedVertex v r plane) = 2
+
+location' :: Point_ v 2 r => Lens' (BoundedVertex v r plane) (Point 2 r)
+location' f = \case
+  ProperVertex v          -> ProperVertex <$> asPoint f v
+  DomainCorner p h        -> (\p' -> DomainCorner p' h) <$> f p
+  EdgeIntersection p h hs -> (\p' -> EdgeIntersection p' h hs) <$> f p
+
+
+instance Point_ v 2 r => HasVector (BoundedVertex v r plane) (BoundedVertex v r plane) where
+  vector = location'.vector
+instance Point_ v 2 r => HasCoordinates (BoundedVertex v r plane) (BoundedVertex v r plane) where
+  coordinates = location'.coordinates
+
+instance Point_ v 2 r => Affine_ (BoundedVertex v r plane) 2 r
+instance Point_ v 2 r => Point_  (BoundedVertex v r plane) 2 r
+
+instance (Point_ corner 2 r, Point_ v 2 r, Num r, Ord r
+         ) => HasIntersectionWith (BoundedVertex v r plane) (Triangle side corner) where
+  v `intersects` t = (v^.asPoint) `intersects` t
+
+-- | Map some functon that may change the plane Type of an BoundedVertex
+mapPlane   :: (plane -> plane')
+           -> BoundedVertex (EnvVertex r plane) r plane
+           -> BoundedVertex (EnvVertex r plane') r plane'
+mapPlane f = \case
+  ProperVertex v          -> ProperVertex (fmap f v)
+  DomainCorner p h        -> DomainCorner p h
+  EdgeIntersection p h vs -> EdgeIntersection p h (fmap f vs)
+
+
+--------------------------------------------------------------------------------
 
 -- | The lower envelope for a bounded domain is a mapping from planes
 -- to the regions in which they are lowest. Since the input domain is
 -- bounded; these regions are bounded convex polygons.
 type BoundedLowerEnvelope r plane = BoundedLowerEnvelope' (EnvVertex r plane) r plane
 
+
 -- | Implementation of bounded lower envelope that allows general types of vertices v
 type BoundedLowerEnvelope' v r plane =
-  MonoidalMap plane (ConvexPolygon (Vertex' v r plane))
+  MonoidalMap plane (ConvexPolygon (BoundedVertex v r plane))
 
 -- | A prism is just a triangle.
-type Prism r plane = Triangle InOrExcluded (Vertex' (EnvVertex r plane) r plane)
+type Prism r plane = Triangle InOrExcluded (BoundedVertex (EnvVertex r plane) r plane)
 -- | Prism
-type Prism' v r plane = Triangle InOrExcluded (Vertex' v r plane)
+type Prism' v r plane = Triangle InOrExcluded (BoundedVertex v r plane)
 
 -- | A triangulated version of our (bounded) Lower envelope
 type TriangulatedLowerEnvelope r plane = TriangulatedLowerEnvelope' (EnvVertex r plane) r plane
@@ -208,6 +251,7 @@ instance EnvVertex_ vertex r plane => EnvVertex_ (vertex :+ extra) r plane where
 
 --------------------------------------------------------------------------------
 
+-- | A Halfplane together with the plane h' that is cheaper outside of the given halfplane.
 type HalfPlane r plane = HalfPlaneF (VerticalOrLineEQ r) :+ Maybe plane
 
 mapMaybe'   ::  (a -> Maybe b) -> NonEmpty a -> [b]
@@ -250,11 +294,12 @@ computeCellIn             :: forall plane vertex corner side r.
                                    )
                           => Triangle side corner
                           -> plane
-                          -> NonEmpty vertex -> Maybe (ConvexPolygon (Vertex' vertex r plane))
+                          -> NonEmpty vertex -> Maybe (ConvexPolygon (BoundedVertex vertex r plane))
 computeCellIn domain h vs = fmap mkVertex <$> boundedCommonIntersection halfPlanes
   where
     -- | For each relevant other plane h', define the halfplane where h is cheaper than h'
-    -- (and include the boundary of the trianlge)
+    -- (and include the boundary of the triangle). We tag each HalfPlane with the halfplane h'
+    -- that defines it.
     halfPlanes :: NonEmpty (HalfPlane r plane)
     halfPlanes = toNonEmpty ((:+ Nothing) <$> intersectingHalfPlanes domain)
               <> foldMap1 (NonEmpty.fromList . mapMaybe' asHalfPlane . planesOf) vs
@@ -284,12 +329,15 @@ computeCellIn domain h vs = fmap mkVertex <$> boundedCommonIntersection halfPlan
 
     -- | look up the vertex associated with this particular location. (Or create an Extra)
     -- vertex if no such point exists.
-    mkVertex            :: Point 2 r :+ HalfPlane r plane -> Vertex' vertex r plane
-    mkVertex (p :+ mh') = fromMaybe (Extra $ p :+ evalAt p h) $ do
-                            h' <- mh'^.extra
-                            m  <- verticesMap MonoidalMap.!? h'
-                            Original <$> m Map.!? p
-
+    mkVertex                   :: Point 2 r :+ HalfPlane r plane -> BoundedVertex vertex r plane
+    mkVertex (p :+ (_ :+ mh')) = case mh' of
+      Nothing -> DomainCorner p (evalAt p h)
+      Just h' -> case asProperVertex h' of
+                    Just vertex -> ProperVertex vertex
+                    Nothing     -> EdgeIntersection p (evalAt p h) (Vector2 h h')
+      where
+        asProperVertex h' = do m  <- verticesMap MonoidalMap.!? h'
+                               m Map.!? p
 
 -- | Given a bounded region D, and (a superset of) the set V of all
 -- vertices of all faces of the lower envelope that intersect

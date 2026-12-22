@@ -353,7 +353,7 @@ lowest = prop "brute force triangulated envelope; indeed lowest at query points"
 
 --------------------------------------------------------------------------------
 
-type Cell = ConvexPolygon (Vertex' (EnvVertex R MyPlane) R MyPlane)
+type Cell = ConvexPolygon (BoundedVertex (EnvVertex R MyPlane) R MyPlane)
 
 -- | Given the planes and a query; verify that the lower envelope is
 -- correct at the given query point.
