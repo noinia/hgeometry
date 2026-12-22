@@ -1,7 +1,5 @@
 {-# LANGUAGE OverloadedStrings #-}
-module HGeometry.TriangleSpec
-  ( spec
-  ) where
+module HGeometry.TriangleSpec where
 
 import Control.Lens
 import HGeometry.Boundary
@@ -19,6 +17,7 @@ import Test.Hspec
 import Test.Hspec.QuickCheck
 import Test.QuickCheck
 import Test.QuickCheck.Instances ()
+
 
 --------------------------------------------------------------------------------
 
@@ -66,9 +65,9 @@ spec = describe "intersection tests" $ do
           it "intersecting halfspaces" $
             let t = Triangle origin (Point2 0 (-1)) (Point2 (-1) 0) :: Triangle (Point 2 Int)
             in (show <$> intersectingHalfPlanes @(LinePV 2 Int) t) `shouldBe`
-               Vector3 "HalfSpace Positive (LinePV (Point2 0 0) (Vector2 (-1) 0))"
-                       "HalfSpace Positive (LinePV (Point2 (-1) 0) (Vector2 1 (-1)))"
-                       "HalfSpace Positive (LinePV (Point2 0 (-1)) (Vector2 0 1))"
+               Vector3 "HalfSpace Positive (LinePV (Point2 0 0) (Vector2 0 (-1)))"
+                       "HalfSpace Negative (LinePV (Point2 0 (-1)) (Vector2 (-1) 1))"
+                       "HalfSpace Negative (LinePV (Point2 (-1) 0) (Vector2 1 0))"
 
           prop "intersection halfplanes (VerticalOrLineEQ)" $
             \(t :: Triangle (Point 2 R)) (q :: Point 2 R) ->

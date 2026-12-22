@@ -154,9 +154,9 @@ isCounterClockwise = (\x -> x == abs x) . triangleSignedArea2X
 --
 -- >>> let t = Triangle origin (Point2 0 (-1)) (Point2 (-1) 0) :: Triangle (Point 2 Int)
 -- >>> mapM_ print $ intersectingHalfPlanes @(LinePV 2 Int) t
--- HalfSpace Positive (LinePV (Point2 0 0) (Vector2 (-1) 0))
--- HalfSpace Positive (LinePV (Point2 (-1) 0) (Vector2 1 (-1)))
--- HalfSpace Positive (LinePV (Point2 0 (-1)) (Vector2 0 1))
+-- HalfSpace Positive (LinePV (Point2 0 0) (Vector2 0 (-1)))
+-- HalfSpace Negative (LinePV (Point2 0 (-1)) (Vector2 (-1) 1))
+-- HalfSpace Negative (LinePV (Point2 (-1) 0) (Vector2 1 0))
 intersectingHalfPlanes :: forall line triangle side point r.
                           ( Triangle_ triangle side point
                           , Point_ point 2 r
