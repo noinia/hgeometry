@@ -21,7 +21,7 @@ import qualified Data.Set as Set
 import qualified Data.Vector as Vector
 import           HGeometry.Ext
 import           HGeometry.Foldable.Sort
-import           HGeometry.LineSegment
+import           HGeometry.LineSegment hiding (StartOrEnd(..))
 import           HGeometry.PlaneGraph.Connected
 import           HGeometry.Point
 import           HGeometry.Polygon.Class

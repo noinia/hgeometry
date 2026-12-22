@@ -87,7 +87,7 @@ data AboveCount seg vtx = OnVtx !vtx
 instance Semigroup (AboveCount seg seg) where
   l@(OnVtx _)          <> _                    = l -- ^ already on a vertex
   _                    <> r@(OnVtx _)          = r -- ^ already on a vertex
-  (OnEdge u)           <> OnEdge _             = OnVtx u
+  OnEdge _             <> OnEdge _             = error "OnEdge 2x?"
             -- FIXME: not sure if this is correct; we should return the vertex
             -- shared by two edges
   l@(OnEdge _)         <> _                    = l
@@ -100,11 +100,9 @@ instance Monoid (AboveCount seg seg) where
 
 -- | Check if a point lies inside a polygon, on the boundary, or
 -- outside of the polygon. If the point lies on the boundary we also
--- return an edge e containing the point (identified by the vertex v
--- so that e follows v in the CCW order along the boundary). No
--- guarantees are given about which edge is returned if the query
--- point lies on multiple edges (i.e. when it coincides with a
--- vertex.)
+-- return the edge e or the vertex containing the point (an edge is
+-- identified by the vertex v so that e follows v in the CCW order
+-- along the boundary).
 --
 --
 -- Running time: O(n).
@@ -112,9 +110,9 @@ instance Monoid (AboveCount seg seg) where
 -- >>> Point2 1 1 `inPolygon` simplePoly
 -- StrictlyInside
 -- >>> Point2 0 0 `inPolygon` simplePoly
--- OnBoundaryEdge 0
+-- OnBoundaryVertex 0
 -- >>> Point2 10 0 `inPolygon` simplePoly
--- OnBoundaryEdge 1
+-- OnBoundaryVertex 1
 -- >>> Point2 5 13 `inPolygon` simplePoly
 -- StrictlyInside
 -- >>> Point2 5 10 `inPolygon` simplePoly
@@ -161,7 +159,7 @@ q `inSimplePolygon` pg = case ifoldMapOf outerBoundaryWithNeighbours countAbove 
 
 
       EQ -> case (u^.yCoord) `compare` (q^.yCoord) of
-              EQ                             -> OnEdge i
+              EQ                             -> OnVtx i
                 -- q == u, so it lies on edge i
 
               LT | (q^.xCoord) == (v^.xCoord) &&
@@ -185,7 +183,6 @@ q `inSimplePolygon` pg = case ifoldMapOf outerBoundaryWithNeighbours countAbove 
                 GT | q^.xCoord >= p^.xCoord -> mempty -- same as before v and p on the same side.
                    | otherwise              -> belowLineSeg i v u
 
-            -- FIXME: figure out if we should return an OnVtx i already here
 
     -- | count the edge if q is below the line through l and r,
     --

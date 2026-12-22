@@ -107,15 +107,22 @@ chDemo path = do fp <- getDataFileName path
 
                            -- the triangles of the hull
                          tris = upperHull pts'
-                         outObj = obj { objLocations = Wavefront.objLocations obj
-                                      , objFaces     = fromTriangles tris
-                                      }
+                         outObj = mkOut obj tris
+                         bruteForceTris = bruteForceUpperHull pts'
+                         bruteForceObj = mkOut obj bruteForceTris
 
                      print (length pts)
 
                      writeFile [osp|/tmp/out.obj|] outObj
+                     writeFile [osp|/tmp/out_bruteForce.obj|] bruteForceObj
                      -- traverse_ print pts'
                      -- traverse_ print tris
+  where
+    mkOut obj tris = obj { objLocations = Wavefront.objLocations obj
+                         , objFaces     = fromTriangles tris
+                         }
+
+
 
 fromTriangles :: (Foldable set, Point_ point d r) => set (Simple.Triangle (point :+ Int))
               -> Vector.Vector (Element Face)

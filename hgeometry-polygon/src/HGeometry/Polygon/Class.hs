@@ -212,6 +212,8 @@ outerBoundaryEdgeSegments = outerBoundaryEdges . to (uncurry ClosedLineSegment)
 
 -- | A fold that associates each vertex on the boundary with its
 -- predecessor and successor (in that order) along the boundary.
+--
+-- the vertices are traversed in CCW order.
 outerBoundaryWithNeighbours :: ( HasOuterBoundary polygon
                                , VertexIx polygon ~ Int
                                )

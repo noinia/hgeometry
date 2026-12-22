@@ -1,9 +1,9 @@
 {-# LANGUAGE QuasiQuotes #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE UndecidableInstances #-}
-module Triangle.InTriangleSpec
-  ( spec
-  ) where
+module Triangle.InTriangleSpec where
+  -- ( spec
+  -- ) where
 
 import Data.Foldable1
 import           System.OsPath
@@ -36,6 +36,8 @@ import           Test.QuickCheck
 
 --------------------------------------------------------------------------------
 
+
+
 spec :: Spec
 spec = describe "inTriangle tests" $ do
          ipeTest [osp|pointInTriangle.ipe|]
@@ -51,15 +53,17 @@ spec = describe "inTriangle tests" $ do
 
          prop "inTriangle onVertex correct positive " $
            \(tri :: Triangle (Point 2 R)) ->
-             iallOf vertices (\i v -> inTriangle v tri == OnBoundaryVertex i)  tri
-
+             ifoldMapOf vertices (\i v -> Every $ counterexample (show (i,v)) $
+               inTriangle v tri === OnBoundaryVertex i)  tri
 
          prop "inTriangle onEdge correct " $
            \(i :: Int) (lambda :: R) (tri :: Triangle (Point 2 R)) ->
-             let ClosedLineSegment a b = getEdge tri (i `mod` 3)
-                 q = a .+^ (lambda *^ (b .-. a))
-             in case inTriangle q tri of
-                  OnBoundaryEdge j   -> i == j && 0 < lambda && lambda < 1
+             let seg = getEdge tri (i `mod` 3)
+                 q   = interpolate lambda seg
+                 res = inTriangle q tri
+             in counterexample (show q) $ counterexample (show res) $
+             case res of
+                  OnBoundaryEdge j   -> i `mod` 3 == j && 0 < lambda && lambda < 1
                   OnBoundaryVertex _ -> lambda == 0 || lambda == 1
                   StrictlyOutside    -> lambda < 0 || lambda > 1
                   StrictlyInside     -> False
@@ -166,3 +170,16 @@ getEdge (Triangle_ a b c) = \case
   1 -> ClosedLineSegment b c
   2 -> ClosedLineSegment c a
   _ -> error "absurd"
+
+
+bug :: Triangle (Point 2 R)
+bug = Triangle (Point2 0 0.5) (Point2 0 0) (Point2 4 0)
+
+bug' = (Point2 0 0.45 `inHalfSpace`) <$> intersectingHalfPlanes @(LinePV 2 R) bug
+
+
+--          3
+--          0.1
+
+--          Point2 0 0.45
+--          OnBoundaryEdge 0

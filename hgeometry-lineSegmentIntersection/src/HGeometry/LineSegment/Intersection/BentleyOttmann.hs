@@ -51,11 +51,13 @@ import           HGeometry.Foldable.Sort
 import           HGeometry.Intersection
 import           HGeometry.Interval.Class
 -- import           HGeometry.Interval.EndPoint
-import           HGeometry.LineSegment
+import           HGeometry.LineSegment hiding (StartOrEnd(..))
 import           HGeometry.LineSegment.Intersection.Types
 import           HGeometry.Point
+import           HGeometry.Boundary
 import           HGeometry.Properties (NumType, Dimension)
 import qualified HGeometry.Set.Util as SS -- status struct
+import qualified HGeometry.LineSegment as LineSegment
 
 -- import           Debug.Trace
 
@@ -296,7 +298,7 @@ extractContains p ss = (before, F.toList mid1 <> F.toList mid2, after)
   where
     (before, mid1, after') = SS.splitOn (xCoordAt $ p^.yCoord) (p^.xCoord) ss
     -- Make sure to also select the horizontal segments containing p
-    (mid2, after) = SS.spanAntitone (onSegment p) after'
+    (mid2, after) = SS.spanAntitone (\seg -> onSegment p seg /= StrictlyOutside) after'
 
 -- | Given a point and the linesegements that contain it. Create a piece of
 -- status structure for it.
@@ -441,7 +443,14 @@ instance segment `HasIntersectionWith` segment
   a `intersects` b = (a^.rawSegment)  `intersects` (b^.rawSegment)
 
 instance HasOnSegment segment 2 => HasOnSegment (Flipped segment) 2 where
-  onSegment q s = onSegment q (s^.rawSegment)
+  onSegment q s = case onSegment q (s^.rawSegment) of
+                    OnBoundaryVertex side -> OnBoundaryVertex (flipSide side)
+                    res                   -> res
+    where
+      flipSide = \case
+        LineSegment.Start -> LineSegment.End
+        LineSegment.End   -> LineSegment.Start
+
 
 instance ( segment `IsIntersectableWith` segment
          -- , Intersection segment segment ~ Maybe (LineSegmentLineSegmentIntersection segment')

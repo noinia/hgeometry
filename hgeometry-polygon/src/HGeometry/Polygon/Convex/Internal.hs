@@ -292,29 +292,36 @@ inConvex :: ( ConvexPolygon_ convexPolygon point r
             , Point_ queryPoint 2 r, Num r, Ord r)
          => queryPoint -> convexPolygon
          -> PointLocationResultWith (VertexIx convexPolygon) (VertexIx convexPolygon)
-inConvex (view asPoint -> q) poly
-  | q `intersects` leftEdge  = OnBoundaryEdge n
-  | q `intersects` rightEdge = OnBoundaryEdge 0
-  | otherwise                = worker 1 n
+inConvex (view asPoint -> q) poly = case q `onSegment` leftEdge of
+  StrictlyInside        -> OnBoundaryEdge n
+  StrictlyOutside       -> case q `onSegment` rightEdge of
+                             StrictlyInside    -> OnBoundaryEdge 0
+                             StrictlyOutside   -> worker 1 n
+                             OnBoundaryVertex side -> case side of
+                                                        Start -> OnBoundaryVertex 0
+                                                        End   -> OnBoundaryVertex 1
+  OnBoundaryVertex side -> case side of
+                             Start -> OnBoundaryVertex 0
+                             End   -> OnBoundaryVertex n
   where
     n         = numVertices poly - 1
     point0    = point 0
     leftEdge  = ClosedLineSegment point0 (point n)
     rightEdge = ClosedLineSegment point0 (point 1)
     worker a b
-      | a+1 == b                        =
-        if q `onSegment` ClosedLineSegment (point a) (point b)
-          then OnBoundaryEdge a
-          else
-            if q `intersects` Simple.Triangle point0 (point a) (point b)
-              then StrictlyInside
-              else StrictlyOutside
+      | a+1 == b                      = case q `onSegment` ClosedLineSegment (point a) (point b) of
+            StrictlyInside        -> OnBoundaryEdge a
+            OnBoundaryVertex side -> OnBoundaryVertex $ case side of
+                                                          Start -> a
+                                                          End   -> b
+            StrictlyOutside
+               | q `intersects` Simple.Triangle point0 (point a) (point b) -> StrictlyInside
+               | otherwise                                                 -> StrictlyOutside
       | ccw point0 (point c) q == CCW = worker c b
       | otherwise                     = worker a c
       where c = (a+b) `div` 2
 
     point x = poly^.outerBoundaryVertexAt x.asPoint
-  -- FIXME: we should distinguish between on an edge and on an endpoint
 
 instance ConvexPolygon_ (ConvexPolygonF f point) point r
          => HasInPolygon (ConvexPolygonF f point) point r where

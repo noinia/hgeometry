@@ -142,11 +142,15 @@ toCounterClockwiseTriangle :: ( Num r, Eq r
 toCounterClockwiseTriangle t@(Triangle_ a b c)
     | isCounterClockwise t = t
     | otherwise            = t&corners .~ Vector3 a c b
-  where
-    isCounterClockwise = (\x -> x == abs x) . triangleSignedArea2X
+
+-- | Test if the triangle is counterlcockwise
+isCounterClockwise :: (Triangle_ triangle side corner
+                      , Point_ corner 2 r, Num r, Eq r) => triangle -> Bool
+isCounterClockwise = (\x -> x == abs x) . triangleSignedArea2X
+{-# INLINE isCounterClockwise #-}
 
 -- | Get the three halfplanes such that the triangle is the intersection of those
--- halfspaces.
+-- halfspaces. The vector of halfplanes corresponds to the vector of sides of the triangle.
 --
 -- >>> let t = Triangle origin (Point2 0 (-1)) (Point2 (-1) 0) :: Triangle (Point 2 Int)
 -- >>> mapM_ print $ intersectingHalfPlanes @(LinePV 2 Int) t
@@ -162,10 +166,10 @@ intersectingHalfPlanes :: forall line triangle side point r.
                           )
                        => triangle
                        -> Vector 3 (HalfPlaneF line)
-intersectingHalfPlanes (toCounterClockwiseTriangle -> Triangle_ u v w) =
-    Vector3 (leftPlane u v) (leftPlane v w) (leftPlane w u)
+intersectingHalfPlanes t@(Triangle_ u v w) = Vector3 (halfPlane u v) (halfPlane v w) (halfPlane w u)
   where
-    leftPlane p q = convertBoundingLineOf . leftHalfPlane $ lineThrough p q
+    halfPlane' = if isCounterClockwise t then leftHalfPlane else rightHalfPlane
+    halfPlane p q = convertBoundingLineOf . halfPlane' $ lineThrough p q
 
 
 -- | Given a point q and a triangle, q inside the triangle, get the baricentric

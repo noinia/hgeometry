@@ -20,12 +20,13 @@ import Test.QuickCheck
 --------------------------------------------------------------------------------
 
 --  | Generate an arbitrary point in the given rectangle.
-arbitraryPointInBoundingBox   :: Rectangle (Point 2 Rational) -> Gen (Point 2 Rational)
+arbitraryPointInBoundingBox   :: Real r => Rectangle (Point 2 r) -> Gen (Point 2 Rational)
 arbitraryPointInBoundingBox b = do
   ZeroToOne rX <- arbitrary
   ZeroToOne rY <- arbitrary
-  let minPt        = b^.minPoint
-      offsetVector = Vector2 (width b * rX) (height b * rY)
+  let minPt        = over coordinates toRational $ b^.minPoint
+      Vector2 w h  = toRational <$> size b
+      offsetVector = Vector2 (w * rX) (h * rY)
   pure $ minPt .+^ offsetVector
 
 

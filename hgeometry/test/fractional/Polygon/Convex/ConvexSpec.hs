@@ -28,12 +28,13 @@ import Test.QuickCheck ( Arbitrary(..) , sized , suchThat, choose , forAll , (==
                        , (==>), counterexample, elements
                        )
 import Test.QuickCheck.Instances ()
-
+import R
 --------------------------------------------------------------------------------
 
+-- type R = Rational
 -- type R = RealNumber 10
 
-instance Arbitrary (ConvexPolygon (Point 2 Rational)) where
+instance Arbitrary (ConvexPolygon (Point 2 R)) where
   arbitrary = let granularity = 1000000 in
     sized $ \n -> do
                     k      <- choose (3, max 3 n)
@@ -48,19 +49,19 @@ instance Arbitrary (ConvexPolygon (Point 2 Rational)) where
 
 spec :: Spec
 spec = describe "Convex Polygon tests" $ do
-        prop "quickcheck minkowskisum same as naive" $ \(CP p :: CP Rational) (CP q) ->
+        prop "quickcheck minkowskisum same as naive" $ \(CP p :: CP R) (CP q) ->
           minkowskiSum p (centerAtOrigin q) `isShiftOf` naiveMinkowski p (centerAtOrigin q)
         prop "∀ convex. verifyConvex convex == True" $
-          \(convex :: ConvexPolygon (Point 2 Rational)) ->
+          \(convex :: ConvexPolygon (Point 2 R)) ->
             verifyConvex convex
         prop "∀ convex. extremes convex == extremesLinear convex" $
-          \(convex :: ConvexPolygon (Point 2  Rational), u :: Vector 2 Rational) ->
+          \(convex :: ConvexPolygon (Point 2  R), u :: Vector 2 R) ->
             quadrance u > 0 ==>
             let fastMax = snd (extremes u convex)
                 slowMax = snd (extremes u (toSimplePolygon convex))
             in cmpInDirection u fastMax slowMax === EQ
         prop "∀ poly. extremes (convexHull poly) == extremesLinear poly" $
-          \(p :: SimplePolygon (Point 2 Rational), u :: Vector 2 Rational) ->
+          \(p :: SimplePolygon (Point 2 R), u :: Vector 2 R) ->
             quadrance u > 0 ==>
             let hull    = convexHull (toNonEmptyOf outerBoundary p)
                 fastMax = snd (extremes u hull)
@@ -69,37 +70,39 @@ spec = describe "Convex Polygon tests" $ do
 
         -- Check that vertices are always considered to be OnBoundary.
         prop "inConvex boundary convex == OnBoundary" $
-          \(convex :: ConvexPolygon (Point 2 Rational)) ->
+          \(convex :: ConvexPolygon (Point 2 R)) ->
             let n = numVertices convex
             in forAll (choose (0, n-1)) $ \i ->
               let v = (convex^.outerBoundaryVertexAt i) in
               case inPolygon v convex of
-                OnBoundaryEdge j -> counterexample (show $ (j,v)) $
-                                    v `onSegment` (convex^.outerBoundaryEdgeSegmentAt j)
-                res              -> counterexample (show res) False
+                OnBoundaryVertex j -> counterexample (show $ (j,v)) $ i === j
+                res                -> counterexample (show res) False
 
         -- Check that all edge points are considered to be OnBoundary.
         prop "inConvex edge_point convex == OnBoundary" $
-          \(convex :: ConvexPolygon (Point 2 Rational), ZeroToOne r) ->
+          \(convex :: ConvexPolygon (Point 2 R), ZeroToOne r) ->
             forAll (elements $ itoListOf outerBoundaryEdgeSegments convex) $ \(i,e) ->
-              let pt = interpolate r e
-              in case inPolygon pt convex of
-                   OnBoundaryEdge j -> counterexample (show (i,j,pt)) $
-                                       pt `onSegment` (convex^.outerBoundaryEdgeSegmentAt j)
-                   res              -> counterexample (show res) False
+              0 < r  && r < 1 ==>
+                let pt = interpolate (fromRational r) e
+                in case inPolygon pt convex of
+                     OnBoundaryEdge j -> counterexample (show (i,j,pt)) $
+                                         pt `onSegment` (convex^.outerBoundaryEdgeSegmentAt j)
+                                         === StrictlyInside
+                     res              -> counterexample (show res) False
 
         -- Check that inConvex matches inPolygon inside the bounding box.
         prop "inConvex pt convex == inPolygon pt convex" $
-          \(convex :: ConvexPolygon (Point 2  Rational)) ->
+          \(convex :: ConvexPolygon (Point 2  R)) ->
             let s = toSimplePolygon convex in
             let bb = boundingBox convex in
-            forAll (arbitraryPointInBoundingBox bb) $ \pt ->
+            forAll (over coordinates fromRational <$>
+                    arbitraryPointInBoundingBox bb) $ \(pt :: Point 2 R) ->
               inPolygon pt convex === inPolygon pt s
 
         -- Points that lie on straight lines between vertices are a corner case.
         -- Make sure that they work as expected.
         prop "inConvex inner edge convex == inPolygon pt convex" $
-          \(convex :: ConvexPolygon (Point 2 Rational)) ->
+          \(convex :: ConvexPolygon (Point 2 R)) ->
               let s = toSimplePolygon convex in
               forAll (choose (0, numVertices s-1)) $ \a ->
               forAll (choose (0, numVertices s-1)) $ \b ->
@@ -111,20 +114,20 @@ spec = describe "Convex Polygon tests" $ do
 
         -- Check that bounding box is correct
         prop "boundingBox convex == boundingBox (toSimplePolygon convex)" $
-          \(convex :: ConvexPolygon (Point 2  Rational)) ->
+          \(convex :: ConvexPolygon (Point 2  R)) ->
             let s = toSimplePolygon convex in
               boundingBox convex === boundingBox s
 
         prop "line intersects convex polygon is constent" $
-          \(line :: LinePV 2 Rational) (convex :: ConvexPolygon (Point 2 Rational)) ->
+          \(line :: LinePV 2 R) (convex :: ConvexPolygon (Point 2 R)) ->
             line `intersects` convex === isJust (line `intersect` convex)
 
         prop "line intersects convex polygon is constent with simplePolygon" $
-          \(line :: LinePV 2 Rational) (convex :: ConvexPolygon (Point 2 Rational)) ->
+          \(line :: LinePV 2 R) (convex :: ConvexPolygon (Point 2 R)) ->
             line `intersects` convex === line `intersects` (toSimplePolygon convex)
 
         prop "line intersects convex polygon is constent with edge intersection" $
-          \(line :: LinePV 2 Rational) (convex :: ConvexPolygon (Point 2 Rational)) ->
+          \(line :: LinePV 2 R) (convex :: ConvexPolygon (Point 2 R)) ->
             line `intersects` convex ===
                 anyOf outerBoundaryEdgeSegments (line `intersects`) convex
 
@@ -145,7 +148,7 @@ spec = describe "Convex Polygon tests" $ do
 
 --   -- Check that Convex.diameter gives the same result as Naive.diameter
 --   specify "Convex.diameter == Naive.diameter" $
---     property $ \(convex :: ConvexPolygon () Rational) ->
+--     property $ \(convex :: ConvexPolygon () R) ->
 --       let (fastA, fastB) = diametralPair convex
 --           Just (slowA, slowB) = Naive.diametralPair (toPoints (convex^.simplePolygon))
 --       in
