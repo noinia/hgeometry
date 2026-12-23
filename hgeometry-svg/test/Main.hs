@@ -10,11 +10,18 @@ import HGeometry.Point
 import Ipe
 import System.OsPath
 import Miso.Svg.Property
+import qualified Spec
+import           Test.Hspec.Runner
 
 --------------------------------------------------------------------------------
 
+
+
 main :: IO ()
-main = renderSvgToFile [osp|/tmp/foo.svg|] myCanvasDrawing
+main = hspecWith defaultConfig Spec.spec
+
+-- main :: IO ()
+-- main = renderSvgToFile [osp|/tmp/foo.svg|] myCanvasDrawing
 
 -- myDrawing = svg_ [ height_ "600", width_ "800" ]
 --                  [ draw (Rectangle (Point2 10 20) (Point2 100 (200 :: Int)))
