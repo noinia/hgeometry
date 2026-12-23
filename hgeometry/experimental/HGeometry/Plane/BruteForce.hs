@@ -47,8 +47,6 @@ import           GHC.Generics (Generic)
 import           Witherable
 import           HGeometry.Polygon
 
-import Debug.Trace
-
 --------------------------------------------------------------------------------
 
 -- | a vertex is defined by at least three planes.
@@ -222,7 +220,7 @@ lowerEnvelopeOn        :: ( Plane_ plane r, Ord plane, Ord r, Fractional r
                            )
                         => Triangle InOrExcluded (Point 2 r)
                         -> set plane -> BoundedLowerEnvelope r plane
-lowerEnvelopeOn domain = fromVertices (traceShowId domain) . bruteForceVertices
+lowerEnvelopeOn domain = fromVertices domain . bruteForceVertices
 
 
 class (Point_ vertex 2 r) => EnvVertex_ vertex r plane | vertex -> plane, vertex -> r where
@@ -254,32 +252,9 @@ instance EnvVertex_ vertex r plane => EnvVertex_ (vertex :+ extra) r plane where
 -- | A Halfplane together with the plane h' that is cheaper outside of the given halfplane.
 type HalfPlane r plane = HalfPlaneF (VerticalOrLineEQ r) :+ Maybe plane
 
+-- | version of mapMaybe that takes a Nonempty as an input
 mapMaybe'   ::  (a -> Maybe b) -> NonEmpty a -> [b]
 mapMaybe' f = mapMaybe f . NonEmpty.toList
-
-
-
-
--- convertHalfPlane                                            :: HalfPlaneF (LinePV 2 r)
---                                                             -> HalfPlaneF (VerticalOrLineEQ r)
--- convertHalfPlane = undefined
--- -- convertHalfPlane (HalfSpace _ l@(LinePV p v@(Vector2 x y))) = HalfSpace _ ( l)
--- --   where
--- --     l' = asGeneralLine l
--- --     q  = p .+^ Vector2 y (negate x) -- point
-
-
--- h = h'&halfSpaceSign %~ \s -> if q `intersects` h' then Positive else Negative
---   where
---     l  = asGernalLine $ h^.boundingHyperPlane
---     q  = case l of
---            VerticalLineThrough x    -> Point2 (x-1) 0
---            NonVertical (LineEQ _ b) -> Point2 0 (b+1)
---     h' = HalfSpace Positive l
-
-
-
-
 
 -- | Given a triangular domain D, a plane h, and the \(n_h\) vertices in which
 -- h participates, let \(C\) be the region in which h defines the
@@ -353,11 +328,10 @@ computeCellIn domain h vs = fmap mkVertex <$> boundedCommonIntersection halfPlan
 fromVertices        :: forall plane vertex corner side r.
                        ( Plane_ plane r, Ord plane, Ord r, Fractional r
                        , EnvVertex_ vertex r plane, Point_ corner 2 r
-                       , Show plane, Show r, Show vertex, Show corner, Show side
+                       , Show plane, Show r, Show vertex, Show corner, Show side -- FIXME
                        )
                     => Triangle side corner -> Set vertex
                     -> BoundedLowerEnvelope' vertex r plane
-fromVertices domain | traceShow ("fromVertices",domain) False = undefined
 fromVertices domain = imapMaybe (computeCellIn domain) . foldMap collect
   where
     -- | For each plane h; collects the vertices that appear on the region corresponding to h
@@ -407,50 +381,6 @@ isIncluded :: InOrExcluded -> Bool
 isIncluded = \case
   Included -> True
   Excluded -> False
-
-
-
--- strictlyInside            :: ( Point_ point 2 r
---                              , Triangle_ triangle side corner
---                              , Point_ corner 2 r, Ord r, Num r)
---                           => point -> triangle -> Bool
--- q `strictlyInside` domain = inTriangle q domain == StrictlyInside
-
---   all ((q^.asPoint) `intersects`) (intersectingHalfPlanes domain)
--- -- FIXME!!!
-  -- inPolygon q domain == Inside
-
-
--- inTriangle :: point -> triangle -> PointLocationResultWith (VertexIx triangle)
--- inTriangle = foldrMap1 id combine . imap inHalfSpace . intersectingHalfPlanes
---   where
---     combine x = \case
---       Inside -> x
---       Outside ->
-
---     Inside = Inside
---     combine Inside Outside =
-
-
-
--- -- | Test if a query point lies in a halfspace
--- inHalfSpace     :: (Point_ point d r, HalfSpace_ halfSpace d r, Ord r, Num r)
---                 => point -> halfSpace -> PointLocationResult
--- inHalfSpace q h = case q `onSideTest` (h^.boundingHyperPlane) of
---   LT -> _
---   EQ -> OnBoundary
---   GT -> _
-
--- -- inTriangle =
-
--- instance (Point_ corner 2 r
---          ) => HasInPolygon (Triangle corner) corner r where
---   inPolygon = inTriangle
-
-
-
-
-
 
 
 -- | Compute the vertices of the lower envelope of the input planes.

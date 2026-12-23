@@ -141,7 +141,7 @@ bug = prop "same voronoi vertices as brute force" $
 
 
 randomizedSameAsBruteForce = describe "randomized same as brute force" $ do
-    xprop "randomized2 same as (new) brute force" $
+    prop "randomized2 same as (new) brute force" $
       \((SameAsBruteForce (Input3 planes) domain gen) :: SameAsBruteForce MyPlane)->
         verticesOf (Randomized.verticesIn 0 gen domain planes)
         ===

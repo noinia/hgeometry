@@ -3,12 +3,10 @@ module HGeometry.Plane.Randomized2
   , lowerEnvelopeOn'
   ) where
 
-import           Data.Bifoldable
 import           Data.Foldable
 import           HGeometry.Triangle
 import           HGeometry.Plane
 import           HGeometry.Ext
-import           HGeometry.Point.Either
 import           HGeometry.Kernel
 import           HGeometry.Polygon
 import           Data.Set (Set)
@@ -16,7 +14,7 @@ import qualified Data.Set as Set
 import           Data.Set.NonEmpty (NESet, pattern IsNonEmpty, pattern IsEmpty)
 import qualified Data.Set.NonEmpty as NESet
 import           System.Random
-import           Control.Lens hiding (Prism, Prism')
+import           Control.Lens hiding (Prism, Prism',prism)
 import           Data.Foldable1
 import           Data.List.NonEmpty (NonEmpty(..))
 import           HGeometry.Plane.BruteForce
@@ -172,9 +170,9 @@ withExtraConflictLists           :: (Plane_ plane r, Ord r, Fractional r
 withExtraConflictLists domain hs = over vertices $ \case
       ProperVertex (v :+ cl)    -> ProperVertex v            :+ cl
       DomainCorner p z          -> DomainCorner p z          :+ (False, computeConflictList p z)
-      EdgeIntersection p z defs -> let inside = p `inDomain` domain
-                                       cl     = computeConflictList p z
-                                   in  EdgeIntersection p z defs :+ (inside, cl)
+      EdgeIntersection p z defs -> let inside' = p `inDomain` domain
+                                       cl      = computeConflictList p z
+                                   in  EdgeIntersection p z defs :+ (inside', cl)
   where
     computeConflictList (Point2 x y) z = let q = Point3 x y z in
                                          Set.filter (\h -> verticalSideTest q h == GT) hs

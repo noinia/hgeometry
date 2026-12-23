@@ -694,8 +694,7 @@ missing :: Spec
 missing = describe "black point does not have a region" $ do
             it "black point issue" $
               show (vd^?ix blackP) `shouldBe`
-              "Just (ConvexPolygon [Extra (Point2 (-2) 1 :+ -3),Extra (Point2 (-0.58334~) (-0.41667~) :+ -0.16667~),Extra (Point2 0.125 1 :+ 1.25)])"
-
+              "Just (ConvexPolygon [DomainCorner (Point2 (-2) 1) (-3),EdgeIntersection (Point2 (-0.58334~) (-0.41667~)) (-0.16667~) (Vector2 (Point2 (-1) 0) (Point2 0 (-0.5))),DomainCorner (Point2 0.125 1) 1.25])"
             it "vd has two regions" $
               length vd `shouldBe` 2
 
