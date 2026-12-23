@@ -36,6 +36,15 @@ import           Test.QuickCheck
 
 --------------------------------------------------------------------------------
 
+-- | A Counterclockwise triangle
+newtype CCWTriangle point = CCWTriangle (Triangle point)
+        deriving (Show,Read,Eq,Ord,Functor,Foldable)
+
+instance (Arbitrary point, Point_ point 2 r, Eq point, Ord r, Num r
+         ) => Arbitrary (CCWTriangle point) where
+  arbitrary = CCWTriangle . toCounterClockwiseTriangle <$> arbitrary
+
+
 
 
 spec :: Spec
@@ -69,7 +78,7 @@ spec = describe "inTriangle tests" $ do
                   StrictlyInside     -> False
 
          prop "inTriangle consistent with inPolygon" $
-           \(q :: Point 2 R) (tri :: Triangle (Point 2 R)) ->
+           \(q :: Point 2 R) (CCWTriangle (tri :: Triangle (Point 2 R))) ->
              inTriangle q tri
              ===
              (q `inPolygon` fromJust (fromPoints tri :: Maybe (SimplePolygon _)))
@@ -176,6 +185,23 @@ bug :: Triangle (Point 2 R)
 bug = Triangle (Point2 0 0.5) (Point2 0 0) (Point2 4 0)
 
 bug' = (Point2 0 0.45 `inHalfSpace`) <$> intersectingHalfPlanes @(LinePV 2 R) bug
+
+
+myPolygon :: SimplePolygon (Point 2 R)
+Just myPolygon = fromPoints myTri
+myTri = Triangle (Point2 (-2) 1) (Point2 1 2) (Point2 0 0)
+
+-- fromPoints [ origin
+--                            , Point2 160 0
+--                            , Point2 144 80
+--                            , Point2 64 112
+--                            , Point2 64 64
+--                            , Point2 0 64
+--                            ]
+
+
+
+foo = myPolygon^..outerBoundaryWithNeighbours.withIndex
 
 
 --          3
