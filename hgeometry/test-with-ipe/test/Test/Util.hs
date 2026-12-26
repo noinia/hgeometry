@@ -223,6 +223,19 @@ withIpeSelection g = counterexample (maybe err show $ toIpeSelectionXML g)
 -- | An input with at least three distinct values
 newtype Input3 plane = Input3 (NESet.NESet plane)
                           deriving (Show,Eq)
+                          deriving newtype (Foldable)
+
+
+-- instance Arbitrary1 NESet.NESet where
+--   liftArbitrary arb =
+
+
+-- NESet.fromList . NonEmpty.fromList <$> listOf1 arb
+
+
+
+--   liftShrink shr xs = [ NonEmpty.fromList xs' | xs' <- liftShrink shr (NonEmpty.toList xs), not (null xs') ]
+
 
 instance (Arbitrary plane, Ord plane) => Arbitrary (Input3 plane) where
   arbitrary = do s  <- arbitrary

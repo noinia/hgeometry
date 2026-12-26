@@ -120,8 +120,7 @@ toTriangles v = let EnvVertex p q r rest _ _ = view extra <$> v
                 in Set.singleton (mkTriangle p q r)
                    <> case rest of
                         [] -> mempty
-                        _  -> error "boom"
-
+                        _  -> mempty
 -- mempty -- FIXME: do something with the remaining points
                           -- can we just form a triangle with to p and q?
                         -- error $ "more than three points !? " <> show (length rest)
@@ -143,7 +142,8 @@ readPointsFrom path = do
                                    -- in the OBJ file, indices are 1 indexed
                               ) (Wavefront.objLocations obj)
 
-        pure (obj, take' 50 $ NonEmptyVector.unsafeFromVector pts)
+        pure (obj, take' 100
+                   $ NonEmptyVector.unsafeFromVector pts)
 
 take' i = NonEmptyVector.unsafeFromVector . NonEmptyVector.take i
 

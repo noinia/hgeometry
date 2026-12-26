@@ -221,7 +221,7 @@ bruteForceSpec = describe "Brute force related tests" $ do
              \(planes :: NESet.NESet MyPlane) ->
                verticesOf (bruteForceVertices planes)
                ===
-               Map.keys (Original.computeVertexForm planes)
+               Map.keysSet (Original.computeVertexForm planes)
 
            -- prop "prisms are interiorly disjoint" $
            --   \(planes :: NESet.NESet MyPlane) ->
@@ -429,8 +429,10 @@ verifyLowest hs q = counterexample (show q)
 
 
 verticesOf :: (Plane_ plane r, Ord r, Fractional r)
-           => Set (EnvVertex r plane) -> [Point 3 r]
-verticesOf = sort . map location . toList
+           => Set (EnvVertex r plane) -> Set (Point 3 r)
+verticesOf = Set.map location
+
+-- sort . map location . toList
 
 
 -- {-
