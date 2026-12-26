@@ -3,6 +3,8 @@ module HGeometry.Plane.Randomized2
   , lowerEnvelopeOn'
   ) where
 
+import           Data.Ord(comparing)
+import           Witherable
 import           Data.Foldable
 import           HGeometry.Triangle
 import           HGeometry.Plane
@@ -21,7 +23,8 @@ import           HGeometry.Plane.BruteForce
 import           HGeometry.Plane.Sample
 import           Prelude hiding (filter)
 import           Data.Map.Monoidal (MonoidalMap)
-
+import qualified Data.Map.Monoidal as Map
+import           Data.Semigroup
 
 import           System.IO.Unsafe (unsafePerformIO)
 import           Debug.Trace
@@ -71,10 +74,8 @@ verticesIn               :: forall gen plane corner r.
                          -> NESet plane
                          -> Set (EnvVertex r plane)
 verticesIn depth gen0 domain hs
-  | traceShow ("verticesIn",depth, n,domain, hs) False = undefined
+  -- | traceShow ("verticesIn",depth, n,domain, hs) False = undefined
   | n <= n0   = bruteForceVerticesIn domain hs
-    -- fIXME: bruteForceVerticesIn should also return the vertices only if ....
-
   | otherwise = lowerEnv $ sampleSubset gen0 r n hs
  where
    n = length hs
@@ -89,7 +90,7 @@ verticesIn depth gen0 domain hs
        -- | The envelope; in which each vertex is tagged with whether it lies in the domain
        -- and its conflict list
        env :: TriangulatedLowerEnvelope'' r plane
-       env = debugDraw ("env " <> show depth) $
+       env = -- debugDraw ("env " <> show depth) $
              triangulate . withExtraConflictLists domain rest <$> fromVertices domain vs
 
        -- | Compute the vertices of the sample using a brute force manner
@@ -97,11 +98,7 @@ verticesIn depth gen0 domain hs
          -- note: we will just tag the vertex with additional info; so mkVertex is monotonic
 
        -- | Test if we should report some vertex  from the sample
-       report (v :+ (inside', cl))
-         = -- traceShowWith ("report",inside',null cl,v,cl,) $
-           if inside' && null cl then Set.singleton v else mempty
-           -- FIXME: inside' now returns true for all vertices that are in the closure
-           -- of the domain. so also on the boundary.
+       report (v :+ (inside', cl)) = if inside' && null cl then Set.singleton v else mempty
 
        -- | We recurse on every prism
        recurse        :: plane
@@ -132,20 +129,45 @@ type V r plane = BoundedVertex (EnvVertex r plane) r plane :+ (Bool, Set plane)
 
 type Prism'' r plane = Triangle InOrExcluded (V r plane)
 
--- | Given the plane h bounding the prism from above, computes the definers of the prism.
--- i.e. all planes that contribute to the definition of the prism.
-definers   :: Ord plane => plane -> Prism'' r plane -> NESet.NESet plane
-definers h = NESet.insertSet h . foldMap ((\case
-                        ProperVertex v          -> foldMap Set.singleton v
-                        EdgeIntersection _ _ vs -> foldMap Set.singleton vs
-                        DomainCorner _ _        -> mempty
-                                         ) . view core)
-  -- TODO: we should not need all definers of a proper vertex
-  -- only the ones that that appear on an edge; which means
-  -- that we need tonly planes that appear at least twice.
 
-  -- TODO: I think the definers already include h. In particular for the edgeIntersection
-  -- I think we should only need the h' plane
+tagOpposites :: (Triangle_ triangle side corner) => triangle
+             -> Vector 3 (Vector 2 corner, corner)
+tagOpposites (Triangle_ u v w) = Vector3 (Vector2 u v, w)
+                                         (Vector2 v w, u)
+                                         (Vector2 w u, v)
+
+-- | Given the plane h bounding the prism from above, computes the *at
+-- most four* definers of the prism. i.e. the planes that contribute
+-- to the definition of the prism. That will be the plane h that
+-- defiens the top of the prism, as well as one plane per side.
+definers         :: forall plane r. (Ord plane, Plane_ plane r, Ord r, Fractional r
+                    , Show plane, Show r
+                    ) => plane -> Prism'' r plane -> NESet.NESet plane
+definers h prism = NESet.insertSet h $ edgeIntersections `Set.union` commonPropers
+  where
+    edgeIntersections = flip foldMap prism $ \case
+      (EdgeIntersection _ _ vs :+ _) -> foldMap Set.singleton vs
+      _                              -> mempty
+
+    commonPropers = foldMap perSide (tagOpposites prism)
+    -- for each side, return the at most one plane that defines/intersects on this side
+    -- (and is lowest above the other/third corner of the prism.)
+    perSide (Vector2 u v, w) = lowestAt (w^.core.location2) (defs u `Set.intersection` defs v)
+    -- computes the defining planes at a given vertex.
+    defs (v' :+ _) = case v' of
+      ProperVertex v          -> Set.delete h $ foldMap Set.singleton v
+      EdgeIntersection _ _ vs -> Set.delete h $ foldMap Set.singleton vs
+      DomainCorner _ _        -> mempty
+
+    -- given a set of planes and a point q, retain only the lowest plane above q
+    -- we will return at most one usch a plane.
+    lowestAt   :: Point 2 r -> Set.Set plane -> Set.Set plane
+    lowestAt q = foldMap Set.singleton . minimumOn (evalAt q)
+
+-- | Given a function and a collection, compute the minimum element in
+-- the collection according to the projection function.
+minimumOn   :: (Ord b, Foldable f) => (a -> b) -> f a -> Maybe a
+minimumOn f = minimumByOf folded (comparing f)
 
 -- type BoundedLowerEnvelope'' r plane =
 --   MonoidalMap plane (ConvexPolygon (V r plane))
@@ -391,6 +413,31 @@ triangulate = MonoidalNEMap . fmap triangulate' . asMap
 
 -}
 
+
+-- type V r plane = BoundedVertex (EnvVertex r plane) r plane :+ (Bool, Set plane)
+
+-- type Prism'' r plane = Triangle InOrExcluded (V r plane)
+
+
+-- | Compute the set of vertices in the lower envelope
+envVertices :: (Ord r, Ord plane) => TriangulatedLowerEnvelope'' r plane -> Set.Set (V r plane)
+envVertices = foldMap (foldMap (foldMap Set.singleton))
+
+
+{-
+
+Ok, when we recurse, a point may initially be an EdgeIntersection, but
+then be retagged as a domain corner :
+
+DomainCorner (Point2 (-7015.30784~) 5452.31548~) (-326847.51037~)
+
+and thus we may forget about its definers. This causes us to forget about the original
+relevant plane(s)
+
+-}
+
+
+
 debugDraw         :: forall r plane.
                   (Num r, Ord r, IpeWriteText r, Show plane, Ord plane, Show r)
                   => String -> TriangulatedLowerEnvelope'' r plane
@@ -400,10 +447,16 @@ debugDraw str env = unsafePerformIO $ do
                        putStrLn str
                        putStrLn "-----------------"
                        printAsIpeSelection (foldMap draw' $ zip colors $ toList env)
-                       imapM_ (\h prisms ->  do
-                                 putStrLn $ "conflicts of " <> show h
-                                 mapM_ printConflicts prisms
-                              ) env
+                       for_ (envVertices env) $ \v -> do
+                         print v
+                         print $ "conflicts of " <> show (v^.core.location2)
+                         for_ (v^.extra._2) print
+                         -- print $ "definers of " <> show (v^.core.location2)
+
+                       -- imapM_ (\h prisms ->  do
+                       --           putStrLn $ "conflicts of " <> show h
+                       --           mapM_ printConflicts prisms
+                       --        ) env
                        putStrLn "--------------------------------------------------------------------------------"
                        pure env
   where

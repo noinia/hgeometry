@@ -54,11 +54,12 @@ data SameAsBruteForce plane = SameAsBruteForce (Input3 plane)
 instance (Arbitrary plane, Ord plane, Show plane) => Arbitrary (SameAsBruteForce plane) where
   arbitrary = SameAsBruteForce
            <$> arbitrary <*> (toCounterClockwiseTriangle <$> arbitrary) <*> arbitrary
-  shrink (SameAsBruteForce hs@(Input3 planes) tri gen)
-    | length planes > 11 = [ SameAsBruteForce hs' tri gen
-                           | hs' <- shrink hs
-                           ]
-    | otherwise = []
+
+  -- shrink (SameAsBruteForce hs@(Input3 planes) tri gen)
+  --     | length planes > 11 = [ SameAsBruteForce hs' tri gen
+  --                            | hs' <- shrink hs
+  --                            ]
+  --     | otherwise = []
 
 
 colors :: NonEmpty (IpeColor R)
@@ -140,7 +141,7 @@ bug = prop "same voronoi vertices as brute force" $
 
 
 randomizedSameAsBruteForce = describe "randomized same as brute force" $ do
-    xprop "randomized2 same as (new) brute force" $
+    prop "randomized2 same as (new) brute force" $
       \((SameAsBruteForce (Input3 planes) domain gen) :: SameAsBruteForce MyPlane)->
         verticesOf (Randomized.verticesIn 0 gen domain planes)
         ===
@@ -226,8 +227,8 @@ testIpe inFp outFp = do
 
 
 debug :: IO ()
-debug = withArgs ["--seed", "1346844591" ] $
-        hspec bug
+debug = withArgs ["--seed", "1070874672" ] $
+        hspec spec
         -- hspec $ testIpe [osp|bar.ipe|]
         --                 [osp|bar_randomized_out|]
 

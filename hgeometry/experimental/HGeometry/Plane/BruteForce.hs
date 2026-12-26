@@ -10,7 +10,8 @@ module HGeometry.Plane.BruteForce
   , BoundedVertex(..)
   , mapPlane
 
-  , EnvVertex(..), location, extraDefiners
+  , EnvVertex(..), extraDefiners
+  , HasLocation(..)
 
   , fromVertices
   , triangulate
@@ -67,15 +68,16 @@ type instance NumType   (EnvVertex r plane) = r
 type instance Dimension (EnvVertex r plane) = 2
 
 
--- | Get the location of the vertex as a point in R^3.
-location                                    :: EnvVertex r plane -> Point 3 r
-location (EnvVertex _ _ _ _ (Point2 x y) z) = Point3 x y z
+class HasLocation t where
+  -- | Get the location of the vertex as a point in R^3.
+  location :: r ~ NumType t => t -> Point 3 r
+  -- | Get the 2d location of the vertex.
+  location2 :: r ~ NumType t => Lens' t (Point 2 r)
 
-
--- | Get the 2d location of the vertex.
-location2 :: Lens' (EnvVertex r plane) (Point 2 r)
-location2 = lens (\(EnvVertex _ _ _  _ p _) -> p)
-                 (\(EnvVertex h1 h2 h3 hs _ z) p -> EnvVertex h1 h2 h3 hs p z)
+instance HasLocation (EnvVertex r plane) where
+  location (EnvVertex _ _ _ _ (Point2 x y) z) = Point3 x y z
+  location2 = lens (\(EnvVertex _ _ _  _ p _) -> p)
+                   (\(EnvVertex h1 h2 h3 hs _ z) p -> EnvVertex h1 h2 h3 hs p z)
 
 -- | Access the extra definers
 extraDefiners :: Lens' (EnvVertex r plane) [plane]
@@ -110,6 +112,10 @@ instance Foldable1 (EnvVertex r) where
 
 --------------------------------------------------------------------------------
 
+
+
+
+
 -- | Vertices in the bounded lower envelope are either:
 --
 -- - proper intersections of three planes
@@ -124,22 +130,28 @@ data BoundedVertex v r plane = ProperVertex v
 type instance NumType   (BoundedVertex v r plane) = r
 type instance Dimension (BoundedVertex v r plane) = 2
 
-location' :: Point_ v 2 r => Lens' (BoundedVertex v r plane) (Point 2 r)
-location' f = \case
-  ProperVertex v          -> ProperVertex <$> asPoint f v
-  DomainCorner p h        -> (\p' -> DomainCorner p' h) <$> f p
-  EdgeIntersection p h hs -> (\p' -> EdgeIntersection p' h hs) <$> f p
+instance (HasLocation v, Point_ v 2 r) => HasLocation (BoundedVertex v r plane) where
+  location    = \case
+    ProperVertex v                    -> location v
+    DomainCorner (Point2 x y) z       -> Point3 x y z
+    EdgeIntersection (Point2 x y) z _ -> Point3 x y z
+  location2 f = \case
+    ProperVertex v          -> ProperVertex <$> asPoint f v
+    DomainCorner p h        -> (\p' -> DomainCorner p' h) <$> f p
+    EdgeIntersection p h hs -> (\p' -> EdgeIntersection p' h hs) <$> f p
 
 
-instance Point_ v 2 r => HasVector (BoundedVertex v r plane) (BoundedVertex v r plane) where
-  vector = location'.vector
-instance Point_ v 2 r => HasCoordinates (BoundedVertex v r plane) (BoundedVertex v r plane) where
-  coordinates = location'.coordinates
+instance (HasLocation v, Point_ v 2 r
+         ) => HasVector (BoundedVertex v r plane) (BoundedVertex v r plane) where
+  vector = location2.vector
+instance (HasLocation v, Point_ v 2 r
+         ) => HasCoordinates (BoundedVertex v r plane) (BoundedVertex v r plane) where
+  coordinates = location2.coordinates
 
-instance Point_ v 2 r => Affine_ (BoundedVertex v r plane) 2 r
-instance Point_ v 2 r => Point_  (BoundedVertex v r plane) 2 r
+instance (HasLocation v, Point_ v 2 r) => Affine_ (BoundedVertex v r plane) 2 r
+instance (HasLocation v, Point_ v 2 r) => Point_  (BoundedVertex v r plane) 2 r
 
-instance (Point_ corner 2 r, Point_ v 2 r, Num r, Ord r
+instance (Point_ corner 2 r, Point_ v 2 r, Num r, Ord r, HasLocation v
          ) => HasIntersectionWith (BoundedVertex v r plane) (Triangle side corner) where
   v `intersects` t = (v^.asPoint) `intersects` t
 
@@ -239,14 +251,6 @@ instance EnvVertex_ vertex r plane => EnvVertex_ (vertex :+ extra) r plane where
   definingPlanes = definingPlanes . view core
   planesOf = planesOf . view core
 
-
--- -- | concat a list and a Non-empty into a NonEmpty
--- (<<>) :: [a] -> NonEmpty a -> NonEmpty a
--- xs <<> ys = case NonEmpty.nonEmpty xs of
---               Nothing  -> ys
---               Just xs' -> xs' <> ys
-
-
 --------------------------------------------------------------------------------
 
 -- | A Halfplane together with the plane h' that is cheaper outside of the given halfplane.
@@ -255,6 +259,11 @@ type HalfPlane r plane = HalfPlaneF (VerticalOrLineEQ r) :+ Maybe plane
 -- | version of mapMaybe that takes a Nonempty as an input
 mapMaybe'   ::  (a -> Maybe b) -> NonEmpty a -> [b]
 mapMaybe' f = mapMaybe f . NonEmpty.toList
+
+
+-- | A traversal that associates each vertex on the boundary with its predecessor
+withPredecessors      :: IndexedTraversal1 v (ConvexPolygon v) (ConvexPolygon v') v v'
+withPredecessors p pg = reindexed (\i -> pg^?!vertexAt (i-1)) vertices p pg
 
 -- | Given a triangular domain D, a plane h, and the \(n_h\) vertices in which
 -- h participates, let \(C\) be the region in which h defines the
@@ -270,7 +279,8 @@ computeCellIn             :: forall plane vertex corner side r.
                           => Triangle side corner
                           -> plane
                           -> NonEmpty vertex -> Maybe (ConvexPolygon (BoundedVertex vertex r plane))
-computeCellIn domain h vs = fmap mkVertex <$> boundedCommonIntersection halfPlanes
+computeCellIn domain h vs = iover withPredecessors mkVertex
+                         <$> boundedCommonIntersection halfPlanes
   where
     -- | For each relevant other plane h', define the halfplane where h is cheaper than h'
     -- (and include the boundary of the triangle). We tag each HalfPlane with the halfplane h'
@@ -302,12 +312,16 @@ computeCellIn domain h vs = fmap mkVertex <$> boundedCommonIntersection halfPlan
                     if evalAt q h < evalAt q h' then s else flipSign s
       in half' :+ Just h'
 
-    -- | look up the vertex associated with this particular location. (Or create an Extra)
-    -- vertex if no such point exists.
-    mkVertex                   :: Point 2 r :+ HalfPlane r plane -> BoundedVertex vertex r plane
-    mkVertex (p :+ (_ :+ mh')) = case mh' of
-      Nothing -> DomainCorner p (evalAt p h)
-      Just h' -> case asProperVertex h' of
+    -- | look up the vertex associated with this particular location.
+    -- Or create an extra vertex if no such point exists.
+    mkVertex                     :: Point 2 r :+ HalfPlane r plane
+                                 -> Point 2 r :+ HalfPlane r plane -> BoundedVertex vertex r plane
+    mkVertex u (p :+ (_ :+ mh')) = case mh' of
+       Nothing -> case u^.extra.extra of
+                    Nothing -> DomainCorner p (evalAt p h)
+                    Just ph -> EdgeIntersection p (evalAt p h) (Vector2 h ph)
+
+       Just h' -> case asProperVertex h' of
                     Just vertex -> ProperVertex vertex
                     Nothing     -> EdgeIntersection p (evalAt p h) (Vector2 h h')
       where
