@@ -60,6 +60,10 @@ class HasVertices polygon polygon => HasOuterBoundary polygon where
                         => IndexedFold1 (VertexIx polygon) polygon (Vertex polygon)
   outerBoundary = ccwOuterBoundaryFrom 0
 
+  -- | Return the number of outerBoundary vertices
+  numOuterBoundaryVertices :: polygon -> Int
+  numOuterBoundaryVertices = numVertices
+
   -- | A CCW-traversal over all vertices of the outer boundary, starting
   -- from the vertex with the given index.
   --
@@ -222,7 +226,7 @@ outerBoundaryWithNeighbours :: ( HasOuterBoundary polygon
                                         polygon
                                         (Vertex polygon, (Vertex polygon, Vertex polygon))
 outerBoundaryWithNeighbours = ifolding1 $
-    \pg -> f pg (numVertices pg) <$> itoNonEmptyOf outerBoundary pg
+    \pg -> f pg (numOuterBoundaryVertices pg) <$> itoNonEmptyOf outerBoundary pg
   where
     f pg n (i,u) = let (j,v) = pg^.outerBoundaryVertexAt ((i-1) `mod` n).withIndex
                        (k,w) = pg^.outerBoundaryVertexAt ((i+1) `mod` n).withIndex

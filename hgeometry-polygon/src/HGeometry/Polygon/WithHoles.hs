@@ -172,6 +172,9 @@ instance HoleContainer h f point => HasVertices' (PolygonalDomainF h f point) wh
 instance ( HoleContainer h f point
          ) => HasOuterBoundary (PolygonalDomainF h f point) where
   outerBoundary        = reindexed Outer $ outerBoundaryPolygon .> outerBoundary
+
+  numOuterBoundaryVertices = numVertices . view outerBoundaryPolygon
+
   ccwOuterBoundaryFrom = \case
     Outer u -> reindexed Outer $ outerBoundaryPolygon .> ccwOuterBoundaryFrom u
     u       -> error' "ccwOuterBoundaryFrom" u
