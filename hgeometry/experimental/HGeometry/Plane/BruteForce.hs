@@ -265,26 +265,33 @@ mapMaybe' f = mapMaybe f . NonEmpty.toList
 withPredecessors      :: IndexedTraversal1 v (ConvexPolygon v) (ConvexPolygon v') v v'
 withPredecessors p pg = reindexed (\i -> pg^?!vertexAt (i-1)) vertices p pg
 
--- | Given a triangular domain D, a plane h, and the \(n_h\) vertices in which
--- h participates, let \(C\) be the region in which h defines the
--- lower envelope. We compute the region \(C\cap D\).
+-- | Given a triangular domain D (whose sides s_i are tagged by planes
+-- h_i that intersect with h in s_i (if any)), a plane h, and the
+-- \(n_h\) vertices in which h participates, let \(C\) be the region
+-- in which h defines the lower envelope. We compute the region
+-- \(C\cap D\).
 --
 -- \(O(k \log k)\), where \(k\) is the total number of planes in the definers
 -- of the vertices. (In general position this would thus be at most \(2n_h\).
-computeCellIn             :: forall plane vertex corner side r.
+computeCellIn             :: forall plane vertex corner r.
                                    ( Plane_ plane r, Ord plane, Ord r, Fractional r
                                    , EnvVertex_ vertex r plane, Point_ corner 2 r
-                                   , Show plane, Show r, Show vertex, Show corner, Show side
+                                   , Show plane, Show r, Show vertex, Show corner
                                    )
-                          => Triangle side corner
+                          => Triangle (Maybe plane) corner
                           -> plane
-                          -> NonEmpty vertex -> Maybe (ConvexPolygon (BoundedVertex vertex r plane))
+                          -> NonEmpty vertex
+                          -> Maybe (ConvexPolygon (BoundedVertex vertex r plane))
 computeCellIn domain h vs = iover withPredecessors mkVertex
                          <$> boundedCommonIntersection halfPlanes
   where
     -- | For each relevant other plane h', define the halfplane where h is cheaper than h'
     -- (and include the boundary of the triangle). We tag each HalfPlane with the halfplane h'
     -- that defines it.
+
+    -- FIXME: I guess we want to obtain the possible halfplane from the domain here
+    -- i.e. if the side of the domain already has a halfplane, we should select it
+    -- rather than just picking Nothing
     halfPlanes :: NonEmpty (HalfPlane r plane)
     halfPlanes = toNonEmpty ((:+ Nothing) <$> intersectingHalfPlanes domain)
               <> foldMap1 (NonEmpty.fromList . mapMaybe' asHalfPlane . planesOf) vs

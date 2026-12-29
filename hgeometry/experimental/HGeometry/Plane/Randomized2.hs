@@ -164,6 +164,16 @@ definers h prism = NESet.insertSet h $ edgeIntersections `Set.union` commonPrope
     lowestAt   :: Point 2 r -> Set.Set plane -> Set.Set plane
     lowestAt q = foldMap Set.singleton . minimumOn (evalAt q)
 
+
+-- ok; the remaining issue is that there may be a domain corner that was an
+-- edge intersection before (and thus had some definer). We forget about its definers.
+
+-- if we now have a proper vertex with some defining plane h', this plane h' may
+-- also have been a definer at the intersection. However, we've forgotten about that.
+-- (and thus it actually occurs twice; but we don't know that anymore.)
+
+
+
 -- | Given a function and a collection, compute the minimum element in
 -- the collection according to the projection function.
 minimumOn   :: (Ord b, Foldable f) => (a -> b) -> f a -> Maybe a
