@@ -332,7 +332,7 @@ withConflictLists        :: ( Plane_ plane r, Ord r, Num r, Ord plane
                          -> map (Point 3 r) (Definers plane, Set plane)
 withConflictLists planes = imap (\v defs -> (defs, Set.filter (below v) planes))
   where
-    below v h = verticalSideTest v h == GT
+    below v h = verticalSideTest v h == PointAboveHyperPlane
     -- a plane conflicts with a vertex v if it passes strictly below the point
   -- TODO: we should replace this with something more efficient.
 
@@ -351,8 +351,8 @@ withExtraConflictLists planes = NEMap.mapWithKey $ \h -> fmap (withPolygonVertex
     withPolygonVertex h v@(Point2_ x y) = v :+ (defs,belows)
       where
         z             = evalAt v h
-        (belows,rest) = Set.partition (sideTest GT) planes
-        (defs, _)     = Set.partition (sideTest EQ) rest
+        (belows,rest) = Set.partition (sideTest PointAboveHyperPlane) planes
+        (defs, _)     = Set.partition (sideTest PointOnHyperPlane) rest
         sideTest res h' = verticalSideTest (Point3 x y z) h' == res
 
 triangulate                        :: (Num r, Ord plane

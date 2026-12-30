@@ -410,8 +410,8 @@ bruteForceVertices :: ( Plane_ plane r, Ord plane, Ord r, Fractional r, Foldable
 bruteForceVertices = withUniques mkVertex'
   where
     mkVertex' h1 h2 h3 hs = case vertexLocation3 h1 h2 h3 of
-      Just v@(Point3 x y z) -> case List.partition (\h -> verticalSideTest v h == GT) hs of
-        ([],nonGTs) -> let eqs = filter (\h -> verticalSideTest v h == EQ) nonGTs in
+      Just v@(Point3 x y z) -> case List.partition (\h -> verticalSideTest v h == PointAboveHyperPlane) hs of
+        ([],nonGTs) -> let eqs = filter (\h -> verticalSideTest v h == PointOnHyperPlane) nonGTs in
                          Set.singleton (EnvVertex h1 h2 h3 eqs (Point2 x y) z)
         _           -> mempty
       _      -> mempty

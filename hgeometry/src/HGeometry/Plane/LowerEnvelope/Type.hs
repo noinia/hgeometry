@@ -51,4 +51,4 @@ pointLocateParallel q (Alternating h0 hs) = case binarySearchIn (q `liesRightOf`
   where
     q' `liesRightOf` (sep, _)  = case sep of
                                    VerticalLineThrough x -> q'^.xCoord > x
-                                   NonVertical l         -> verticalSideTest q l == GT
+                                   NonVertical l         -> verticalSideTest q l == PointAboveHyperPlane

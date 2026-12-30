@@ -245,7 +245,7 @@ withConflictListTest planes (Positive r) = iall correctConflictLists $
   where
     (rNet, remaining) = Randomized.takeSample r planes
     below     :: Point_ point 3 R => point -> MyPlane -> Bool
-    below v h = verticalSideTest v h == GT
+    below v h = verticalSideTest v h == PointAboveHyperPlane
     correctConflictLists v (_,conflicts) = conflicts == NESet.filter (below v) planes
 
 
@@ -292,7 +292,7 @@ withExtraConflictListTest r planes tri =
 
 
     below                   :: Point_ point 2 R => point -> R -> MyPlane -> Bool
-    below (Point2_ x y) z h = verticalSideTest (Point3 x y z) h == GT
+    below (Point2_ x y) z h = verticalSideTest (Point3 x y z) h == PointAboveHyperPlane
 
 
 -- | Build voronoi diagrams on the input points
@@ -659,7 +659,7 @@ debug = do let hs :: NonEmpty (Plane R)
 
 
 -- buggySideTest = it "buggy sideTest" $
---                   verticalSideTest v h `shouldBe` GT
+--                   verticalSideTest v h `shouldBe` PointAboveHyperPlane
 --   where
 --     v :: Point 3 R
 --     v  = Point3 4.18748 7.16404 (-43.98427)

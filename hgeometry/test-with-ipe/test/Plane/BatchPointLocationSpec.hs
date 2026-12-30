@@ -242,7 +242,7 @@ naivePlanesAbove queries planes =
   where
     planes' = foldMap Set.singleton planes
     liesBelow       :: queryPoint -> plane -> Bool
-    q `liesBelow` h = verticalSideTest q h /= GT
+    q `liesBelow` h = verticalSideTest q h /= PointAboveHyperPlane
 
 
 
@@ -324,7 +324,7 @@ instance Arbitrary MyPlane where
 
 -- bug = describe "bug" $ do
 --         it "verify below" $
---           verticalSideTest (Point3 20 1 7) (Plane 0 6 0) `shouldBe` GT
+--           verticalSideTest (Point3 20 1 7) (Plane 0 6 0) `shouldBe` PointAboveHyperPlane
 
 --       Point3 20 1 7 `liesBelow`
 

@@ -230,5 +230,5 @@ tagUpperSides t@(Triangle_ a b c) = t&sides .~ Vector3 (classify a b c)
     f b' = if b' then Included else Excluded
     classify u v other = f $ case lineThrough u v of
       VerticalLineThrough x -> other^.xCoord > x
-      NonVertical l         -> verticalSideTest other l == LT
+      NonVertical l         -> verticalSideTest other l == PointBelowHyperPlane
    -- TODO: it should be possible to write this without the fractional constraint.

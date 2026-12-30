@@ -126,7 +126,7 @@ verticesIn depth gen0 domain hs
                          )
 
        computeConflictList v = let v' = location v
-                               in Set.filter (\h -> verticalSideTest v' h == GT) rest
+                               in Set.filter (\h -> verticalSideTest v' h == PointAboveHyperPlane) rest
        -- TODO: this should use the batched point loc, but whatever.
 
 
@@ -325,7 +325,7 @@ withExtraConflictLists domain hs = over vertices $ \case
                                    in  EdgeIntersection p z defs :+ (inside', cl)
   where
     computeConflictList (Point2 x y) z = let q = Point3 x y z in
-                                         Set.filter (\h -> verticalSideTest q h == GT) hs
+                                         Set.filter (\h -> verticalSideTest q h == PointAboveHyperPlane) hs
                             -- TODO: this should use the batched point loc, but whatever.
 
 
@@ -511,7 +511,7 @@ vertexConflictList          :: ( Point_ vertex 3 r, Ord r, Num r
                                ) => set plane -> vertex -> [plane]
 vertexConflictList planes v = filter (v `liesAbove`) (toList planes)
   where
-    v `liesAbove` h = verticalSideTest v h /= GT
+    v `liesAbove` h = verticalSideTest v h /= PointAboveHyperPlane
 
 
 
