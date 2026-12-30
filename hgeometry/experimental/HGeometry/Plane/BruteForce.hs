@@ -273,12 +273,12 @@ withPredecessors p pg = reindexed (\i -> pg^?!vertexAt (i-1)) vertices p pg
 --
 -- \(O(k \log k)\), where \(k\) is the total number of planes in the definers
 -- of the vertices. (In general position this would thus be at most \(2n_h\).
-computeCellIn             :: forall plane vertex corner r.
+computeCellIn             :: forall plane vertex corner side r.
                                    ( Plane_ plane r, Ord plane, Ord r, Fractional r
                                    , EnvVertex_ vertex r plane, Point_ corner 2 r
-                                   , Show plane, Show r, Show vertex, Show corner
+                                   , Show plane, Show r, Show vertex, Show corner, Show side
                                    )
-                          => Triangle (Maybe plane) corner
+                          => Triangle side corner
                           -> plane
                           -> NonEmpty vertex
                           -> Maybe (ConvexPolygon (BoundedVertex vertex r plane))

@@ -74,7 +74,7 @@ verticesIn               :: forall gen plane corner r.
                          -> NESet plane
                          -> Set (EnvVertex r plane)
 verticesIn depth gen0 domain hs
-  -- | traceShow ("verticesIn",depth, n,domain, hs) False = undefined
+  | traceShow ("verticesIn",depth, n,domain, hs) False = undefined
   | n <= n0   = bruteForceVerticesIn domain hs
   | otherwise = lowerEnv $ sampleSubset gen0 r n hs
  where
@@ -90,7 +90,7 @@ verticesIn depth gen0 domain hs
        -- | The envelope; in which each vertex is tagged with whether it lies in the domain
        -- and its conflict list
        env :: TriangulatedLowerEnvelope'' r plane
-       env = -- debugDraw ("env " <> show depth) $
+       env = debugDraw ("env " <> show depth) $
              triangulate . withExtraConflictLists domain rest <$> fromVertices domain vs
 
        -- | Compute the vertices of the sample using a brute force manner
@@ -107,7 +107,9 @@ verticesIn depth gen0 domain hs
        recurse h cell = case conflictListOf cell of
                           IsEmpty       -> mempty
                           IsNonEmpty cl ->
-                                     verticesIn (depth+1) gen cell' (definers h cell <> cl)
+                                     verticesIn (depth+1) gen cell'
+                                       $ traceShowWith ("recurse with", h, cell', "->",) $
+                                         (definers h cell <> cl)
                                         -- FIXME: we can just use: 'cell' rather than cell'
          where cell' = (^.asPoint) <$> cell
 
@@ -143,7 +145,8 @@ tagOpposites (Triangle_ u v w) = Vector3 (Vector2 u v, w)
 definers         :: forall plane r. (Ord plane, Plane_ plane r, Ord r, Fractional r
                     , Show plane, Show r
                     ) => plane -> Prism'' r plane -> NESet.NESet plane
-definers h prism = NESet.insertSet h $ edgeIntersections `Set.union` commonPropers
+definers h prism = traceShowWith ("definers",h,prism,"->",) $
+         NESet.insertSet h $ edgeIntersections `Set.union` commonPropers
   where
     edgeIntersections = flip foldMap prism $ \case
       (EdgeIntersection _ _ vs :+ _) -> foldMap Set.singleton vs
