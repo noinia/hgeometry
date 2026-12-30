@@ -11,7 +11,7 @@ import           Control.Lens hiding (view, element)
 import           Data.Foldable (toList)
 import           HGeometry.Number.Real.Rational
 import           HGeometry
-import           HGeometry.Triangle.Simple
+import           HGeometry.Triangle.VertexOnly
 import           HGeometry.Ext
 import           Miso.Html hiding (style_)
 import           HGeometry.Kernel

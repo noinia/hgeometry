@@ -38,7 +38,7 @@ import HGeometry.Boundary
 --------------------------------------------------------------------------------
 
 -- $setup
--- >>> import HGeometry.Triangle.Simple
+-- >>> import HGeometry.Triangle.VertexOnly
 
 
 -- | Class representing triangles

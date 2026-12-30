@@ -39,7 +39,7 @@ import qualified HGeometry.Plane.LowerEnvelope.Connected.BruteForce as BruteForc
 import qualified HGeometry.Plane.LowerEnvelope.Connected.Randomized as Randomized
 import           HGeometry.Point
 import           HGeometry.Point.Either
-import           HGeometry.Triangle.Simple
+import           HGeometry.Triangle.VertexOnly
 import           HGeometry.Polygon.Convex
 import           HGeometry.Polygon.Convex.Unbounded
 import           HGeometry.Polygon.Simple.PossiblyDegenerate

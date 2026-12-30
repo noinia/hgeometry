@@ -26,7 +26,7 @@ import HGeometry.HyperPlane
 import HGeometry.Plane.LowerEnvelope.Clipped.Type
 import HGeometry.Plane.LowerEnvelope.Connected.BruteForce
 import HGeometry.Point.Class
-import HGeometry.Triangle.Simple
+import HGeometry.Triangle.VertexOnly
 
 --------------------------------------------------------------------------------
 

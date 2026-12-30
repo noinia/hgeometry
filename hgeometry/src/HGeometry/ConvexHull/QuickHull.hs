@@ -20,7 +20,7 @@ import           HGeometry.Line.PointAndVector (liesAbove)
 import           HGeometry.Point
 import           HGeometry.Polygon.Convex
 import           HGeometry.Polygon.Simple
-import           HGeometry.Triangle.Simple
+import           HGeometry.Triangle.VertexOnly
 import           HGeometry.Intersection
 
 --------------------------------------------------------------------------------

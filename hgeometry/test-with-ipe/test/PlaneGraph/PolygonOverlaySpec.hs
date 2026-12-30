@@ -20,7 +20,7 @@ import HGeometry.Ext
 import HGeometry.Instances ()
 import HGeometry.PlaneGraph
 import HGeometry.Point
-import HGeometry.Triangle.Simple
+import HGeometry.Triangle.VertexOnly
 import HGeometry.Polygon
 import HGeometry.LineSegment
 import HGeometry.Properties

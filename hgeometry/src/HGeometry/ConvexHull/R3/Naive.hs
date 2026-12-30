@@ -22,7 +22,7 @@ import HGeometry.HalfSpace
 import HGeometry.HyperPlane
 import HGeometry.Intersection (intersects)
 import HGeometry.Point
-import HGeometry.Triangle.Simple
+import HGeometry.Triangle.VertexOnly
 import HGeometry.Vector
 
 --------------------------------------------------------------------------------

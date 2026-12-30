@@ -43,7 +43,7 @@ import           HGeometry.Point
 import           HGeometry.Polygon.Simple.Type
 import           HGeometry.Properties
 import           HGeometry.Triangle
-import qualified HGeometry.Triangle.Simple as Simple
+import qualified HGeometry.Triangle.VertexOnly as VertexOnly
 import           HGeometry.Vector
 
 --------------------------------------------------------------------------------
@@ -310,10 +310,10 @@ instance Polygon_ polygon point r  => Polygon_ (polygon :+ extra) point r where
 instance (Point_ point 2 r, Num r, Eq r) => HasOuterBoundary (Triangle side point) where
   outerBoundaryVertexAt i = singular (vertexAt $ i `mod` 3)
   outerBoundary = vertices
-  ccwOuterBoundaryFrom i = _SimpleTriangle .> ccwOuterBoundaryFrom i
-  cwOuterBoundaryFrom i  = _SimpleTriangle .> cwOuterBoundaryFrom i
+  ccwOuterBoundaryFrom i = _VertexOnlyTriangle .> ccwOuterBoundaryFrom i
+  cwOuterBoundaryFrom i  = _VertexOnlyTriangle .> cwOuterBoundaryFrom i
 
-instance (Point_ point 2 r, Num r, Eq r) => HasOuterBoundary (Simple.Triangle point) where
+instance (Point_ point 2 r, Num r, Eq r) => HasOuterBoundary (VertexOnly.Triangle point) where
   outerBoundaryVertexAt i = singular (vertexAt $ i `mod` 3)
   outerBoundary = vertices
   ccwOuterBoundaryFrom i pvFv tri = ifCCW tri id reversed (traverseTriangleFrom i) pvFv tri
@@ -323,37 +323,37 @@ instance (Point_ point 2 r, Num r, Eq r) => HasOuterBoundary (Simple.Triangle po
 -- | Helper to reverse the orientation of the traversal depending on the orientation
 -- of the triangle.
 ifCCW         :: (Point_ point 2 r, Num r, Eq r)
-              => Simple.Triangle point
-              -> Iso' (Simple.Triangle point) (Simple.Triangle point)
-              -> Iso' (Simple.Triangle point) (Simple.Triangle point)
-              -> IndexedTraversal1' Int (Simple.Triangle point) point
-              -> IndexedTraversal1' Int (Simple.Triangle point) point
+              => VertexOnly.Triangle point
+              -> Iso' (VertexOnly.Triangle point) (VertexOnly.Triangle point)
+              -> Iso' (VertexOnly.Triangle point) (VertexOnly.Triangle point)
+              -> IndexedTraversal1' Int (VertexOnly.Triangle point) point
+              -> IndexedTraversal1' Int (VertexOnly.Triangle point) point
 ifCCW tri f g t
   | (\x -> x == abs x) . triangleSignedArea2X $ tri = f.t
   | otherwise                                       = g.t
 
 -- | Traverse the boundary of a triangle from the given starting vertex
 traverseTriangleFrom   :: forall point. Int
-                       -> IndexedTraversal1' Int (Simple.Triangle point) point
+                       -> IndexedTraversal1' Int (VertexOnly.Triangle point) point
 traverseTriangleFrom i = conjoined trav (itrav . indexed)
   where
     trav :: Apply.Apply f
-         => (point -> f point) -> Simple.Triangle point -> f (Simple.Triangle point)
-    trav f (Simple.Triangle a b c) = case i `mod` 3 of
-        0 -> Simple.Triangle
+         => (point -> f point) -> VertexOnly.Triangle point -> f (VertexOnly.Triangle point)
+    trav f (VertexOnly.Triangle a b c) = case i `mod` 3 of
+        0 -> VertexOnly.Triangle
               <$> f a Apply.<.> f b Apply.<.> f c
-        1 -> (\b' c' a' -> Simple.Triangle a' b' c')
+        1 -> (\b' c' a' -> VertexOnly.Triangle a' b' c')
              <$> f b Apply.<.> f c Apply.<.> f a
-        _ -> (\c' a' b' -> Simple.Triangle a' b' c')
+        _ -> (\c' a' b' -> VertexOnly.Triangle a' b' c')
              <$> f c Apply.<.> f a Apply.<.> f b
     itrav :: Apply.Apply f
-          => (Int -> point -> f point) -> Simple.Triangle point -> f (Simple.Triangle point)
-    itrav f (Simple.Triangle a b c) = case i `mod` 3 of
-        0 -> Simple.Triangle
+          => (Int -> point -> f point) -> VertexOnly.Triangle point -> f (VertexOnly.Triangle point)
+    itrav f (VertexOnly.Triangle a b c) = case i `mod` 3 of
+        0 -> VertexOnly.Triangle
              <$> f 0 a Apply.<.> f 1 b Apply.<.> f 2 c
-        1 -> (\b' c' a' -> Simple.Triangle a' b' c')
+        1 -> (\b' c' a' -> VertexOnly.Triangle a' b' c')
              <$> f 1 b Apply.<.> f 2 c Apply.<.> f 0 a
-        _ -> (\c' a' b' -> Simple.Triangle a' b' c')
+        _ -> (\c' a' b' -> VertexOnly.Triangle a' b' c')
              <$> f 2 c Apply.<.> f 0 a Apply.<.> f 1 b
 
 

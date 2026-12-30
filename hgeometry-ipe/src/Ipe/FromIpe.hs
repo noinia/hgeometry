@@ -62,7 +62,7 @@ import           HGeometry.Polygon.Simple
 import           HGeometry.Polygon.WithHoles
 import           HGeometry.Properties
 import           HGeometry.Triangle
-import qualified HGeometry.Triangle.Simple as Simple
+import qualified HGeometry.Triangle.VertexOnly as VertexOnly
 import           Ipe.Attributes
 import           Ipe.FromIpe.UnboundedConvexChain
 import           Ipe.Path
@@ -379,8 +379,8 @@ instance HasDefaultFromIpe (Triangle () (Point 2 r)) where
   type DefaultFromIpe (Triangle () (Point 2 r)) = Path
   defaultFromIpe = _withAttrs _IpePath _asTriangle
 
-instance HasDefaultFromIpe (Simple.Triangle (Point 2 r)) where
-  type DefaultFromIpe (Simple.Triangle (Point 2 r)) = Path
+instance HasDefaultFromIpe (VertexOnly.Triangle (Point 2 r)) where
+  type DefaultFromIpe (VertexOnly.Triangle (Point 2 r)) = Path
   defaultFromIpe = _withAttrs _IpePath _asTriangle
 
 -- | Read all g's from some ipe page(s).

@@ -13,10 +13,10 @@
 --------------------------------------------------------------------------------
 module HGeometry.Triangle
   ( Triangle
-  , _SimpleTriangle
+  , _VertexOnlyTriangle
   , module HGeometry.Triangle.Class
 
-  , Simple.LineTriangleIntersection(..)
+  , VertexOnly.LineTriangleIntersection(..)
   , InOrExcluded(..)
   , _Included, _Excluded
   , tagUpperSides
@@ -39,7 +39,7 @@ import HGeometry.Properties
 import HGeometry.Transformation
 import HGeometry.Triangle.Class
 import HGeometry.Vector
-import qualified HGeometry.Triangle.Simple as Simple
+import qualified HGeometry.Triangle.VertexOnly as VertexOnly
 import Data.Bifoldable
 import Data.Bitraversable
 import Data.Semigroup.Bitraversable
@@ -59,16 +59,16 @@ data Triangle side corner = TriangleWithSideInfo (Vector 3 corner)
 
 -- | Lens to access the triangle as if it was a simple triangle (that stores only)
 -- data at vertices.
-_SimpleTriangle :: Lens (Triangle side corner)    (Triangle side corner')
-                        (Simple.Triangle corner)  (Simple.Triangle corner')
-_SimpleTriangle f (TriangleWithSideInfo (Vector3 a b c) es) =
-    (\(Simple.Triangle a' b' c') -> TriangleWithSideInfo (Vector3 a' b' c') es)
-    <$> f (Simple.Triangle a b c)
-{-# INLINE _SimpleTriangle #-}
+_VertexOnlyTriangle :: Lens (Triangle side corner)    (Triangle side corner')
+                        (VertexOnly.Triangle corner)  (VertexOnly.Triangle corner')
+_VertexOnlyTriangle f (TriangleWithSideInfo (Vector3 a b c) es) =
+    (\(VertexOnly.Triangle a' b' c') -> TriangleWithSideInfo (Vector3 a' b' c') es)
+    <$> f (VertexOnly.Triangle a b c)
+{-# INLINE _VertexOnlyTriangle #-}
 
 -- | Forget about the side information
-toSimpleTriangle :: Triangle side corner -> Simple.Triangle corner
-toSimpleTriangle = view _SimpleTriangle
+toVertexOnlyTriangle :: Triangle side corner -> VertexOnly.Triangle corner
+toVertexOnlyTriangle = view _VertexOnlyTriangle
 
 instance Bifunctor Triangle where
   bimap f g (TriangleWithSideInfo vs es) = TriangleWithSideInfo (fmap g vs) (fmap f es)
@@ -163,11 +163,11 @@ instance ( Point_ point 2 r
 -- | The extra value is the parameter t so that the intersection point
 -- is line^.anchor + t*line^.direction
 type instance Intersection (LinePV 3 r) (Triangle side point') =
-    Maybe (Simple.LineTriangleIntersection (Point 3 r :+ r) (ClosedLineSegment (Point 3 r :+ r)))
+    Maybe (VertexOnly.LineTriangleIntersection (Point 3 r :+ r) (ClosedLineSegment (Point 3 r :+ r)))
 
 -- | Same here, we also return the parameter at which the ray intersects the point
 type instance Intersection (HalfLine point) (Triangle side point') =
-    Maybe (Simple.LineTriangleIntersection
+    Maybe (VertexOnly.LineTriangleIntersection
             (Point 3 (NumType point) :+ NumType point)
             (ClosedLineSegment (Point 3 (NumType point) :+ NumType point))
           )
@@ -179,7 +179,7 @@ instance ( Point_ point  3 r
 instance ( Point_ point  3 r
          , Fractional r, Ord r
          ) => IsIntersectableWith (LinePV 3 r) (Triangle side point) where
-  l `intersect` tri = l `intersect` toSimpleTriangle tri
+  l `intersect` tri = l `intersect` toVertexOnlyTriangle tri
 
 instance ( Point_ point  3 r
          , Point_ point' 3 r
@@ -190,20 +190,20 @@ instance ( Point_ point  3 r
          , Point_ point' 3 r
          , Fractional r, Ord r
          ) => IsIntersectableWith (HalfLine point) (Triangle side point') where
-  ray `intersect` tri = ray `intersect` toSimpleTriangle tri
+  ray `intersect` tri = ray `intersect` toVertexOnlyTriangle tri
 
 -- | Testing for intersections between closed line segments and triangles
 instance (Point_ point 2 r, Point_ vertex 2 r, Num r, Ord r
          ) => HasIntersectionWith (ClosedLineSegment point) (Triangle side vertex) where
-  seg0 `intersects` tri = seg0 `intersects` toSimpleTriangle tri
+  seg0 `intersects` tri = seg0 `intersects` toVertexOnlyTriangle tri
 
 instance ( Point_ corner 2 r, Point_ vertex 2 r, Num r, Ord r
          ) => HasIntersectionWith (Triangle side corner) (Triangle side vertex) where
-  triA `intersects` triB = toSimpleTriangle triA `intersects` toSimpleTriangle triB
+  triA `intersects` triB = toVertexOnlyTriangle triA `intersects` toVertexOnlyTriangle triB
 
 instance (Point_ vertex 2 r, Fractional r, Eq r
          ) => HasPickInteriorPoint (Triangle side vertex) 2 r where
-  pointInteriorTo = pointInteriorTo . toSimpleTriangle
+  pointInteriorTo = pointInteriorTo . toVertexOnlyTriangle
 
 
 

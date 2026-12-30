@@ -9,7 +9,7 @@ import           Test.Util
 import           HGeometry.Sign
 import           HGeometry.HalfSpace
 import           HGeometry.Point
-import           HGeometry.Triangle.Simple
+import           HGeometry.Triangle.VertexOnly
 import           HGeometry.Vector
 import           HGeometry.Ext
 import           HGeometry.Line

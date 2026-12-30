@@ -19,7 +19,7 @@ import           HGeometry.Polygon
 import           HGeometry.Polygon.Instances ()
 import qualified HGeometry.Polygon.Visibility.Naive as Naive
 import           HGeometry.Transformation
-import           HGeometry.Triangle.Simple
+import           HGeometry.Triangle.VertexOnly
 import           HGeometry.Vector
 import           Ipe
 import           Ipe.Color

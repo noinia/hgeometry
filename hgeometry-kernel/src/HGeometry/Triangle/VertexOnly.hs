@@ -2,7 +2,7 @@
 {- HLINT ignore "Use camelCase" -}
 --------------------------------------------------------------------------------
 -- |
--- Module      :  HGeometry.Triangle.Simple
+-- Module      :  HGeometry.Triangle.VertexOnly
 -- Copyright   :  (C) Frank Staals
 -- License     :  see the LICENSE file
 -- Maintainer  :  Frank Staals
@@ -10,7 +10,7 @@
 -- Data types to represent Triangles parameterized by their corners.
 --
 --------------------------------------------------------------------------------
-module HGeometry.Triangle.Simple
+module HGeometry.Triangle.VertexOnly
   ( Triangle(Triangle)
   , module HGeometry.Triangle.Class
 

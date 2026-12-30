@@ -14,7 +14,7 @@ import HGeometry.Point
 import HGeometry.Vector
 import HGeometry.Line
 import HGeometry.LineSegment
-import HGeometry.Triangle.Simple
+import HGeometry.Triangle.VertexOnly
 import HGeometry.Polygon
 import HGeometry.Polygon.Convex.Unbounded
 import HGeometry.Polygon.Convex.Instances ()

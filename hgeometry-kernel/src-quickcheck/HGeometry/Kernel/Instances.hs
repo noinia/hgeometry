@@ -36,7 +36,7 @@ import HGeometry.Cone
 import HGeometry.Point.Instances ()
 import HGeometry.Properties
 import HGeometry.Triangle as Triangle
-import qualified HGeometry.Triangle.Simple as Simple
+import qualified HGeometry.Triangle.VertexOnly as VertexOnly
 import HGeometry.Vector
 import HGeometry.Vector.Instances ()
 import HGeometry.Ext
@@ -145,7 +145,7 @@ instance (Arbitrary point, ConstructablePoint_ point 2 r, Ord r, Num r, Eq point
 instance ( Arbitrary point
          , Point_ point 2 r, Num r, Ord r
          , Eq point
-         ) => Arbitrary (Simple.Triangle point) where
+         ) => Arbitrary (VertexOnly.Triangle point) where
   arbitrary = do a <- arbitrary
                  b <- arbitrary `suchThat` (/= a)
                  c <- arbitrary `suchThat` (\c' -> c' /= a && c' /= b && ccw a b c' /= CoLinear)
@@ -163,13 +163,13 @@ instance ( Arbitrary point, Arbitrary side
          , Point_ point 2 r, Num r, Ord r
          , Eq point
          ) => Arbitrary (Triangle side point) where
-  arbitrary = do Simple.Triangle a b c <- arbitrary @(Simple.Triangle point)
+  arbitrary = do VertexOnly.Triangle a b c <- arbitrary @(VertexOnly.Triangle point)
                  let (t :: Triangle () point) = mkTriangle a b c
                  sd <- arbitrary
                  pure $ t&Triangle.sides .~ sd
   shrink t = [ t&Triangle.corners' .~ t'^.Triangle.corners
                 &Triangle.sides'   .~ sd
-             | (t' :: Simple.Triangle point) <- shrink (t^._SimpleTriangle)
+             | (t' :: VertexOnly.Triangle point) <- shrink (t^._VertexOnlyTriangle)
              , sd <- shrink (t^.Triangle.sides)
              ]
 

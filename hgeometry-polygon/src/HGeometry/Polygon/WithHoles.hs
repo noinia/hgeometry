@@ -36,7 +36,7 @@ import HGeometry.Foldable.Util
 import HGeometry.Point
 import Data.Ord (comparing)
 import HGeometry.Vector (lerp)
-import HGeometry.Triangle.Simple
+import HGeometry.Triangle.VertexOnly
 import HGeometry.Line.PointAndVector
 import HGeometry.Polygon.Class
 import HGeometry.Polygon.Simple

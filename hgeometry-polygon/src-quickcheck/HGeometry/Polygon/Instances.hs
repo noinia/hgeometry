@@ -20,7 +20,7 @@ import           Data.Aeson (eitherDecodeFileStrict)
 import           Data.List.NonEmpty (NonEmpty(..))
 import           Data.Maybe (maybeToList)
 import           HGeometry.Kernel
-import qualified HGeometry.Triangle.Simple as Simple
+import qualified HGeometry.Triangle.VertexOnly as VertexOnly
 import           HGeometry.Number.Real.Rational
 import           HGeometry.Number.Real.Interval
 import           HGeometry.Polygon.Class
@@ -267,7 +267,7 @@ cutEars pg | isTriangle pg = []
     isEar i = let prev = pg^.outerBoundaryVertexAt ((i-1) `mod` n)
                   cur  = pg^.outerBoundaryVertexAt i
                   nxt  = pg^.outerBoundaryVertexAt ((i+1) `mod` n)
-                  triangle = Simple.Triangle prev cur nxt
+                  triangle = VertexOnly.Triangle prev cur nxt
               in ccw prev cur nxt == CCW -- left turn.
                  &&
                  allOf outerBoundary

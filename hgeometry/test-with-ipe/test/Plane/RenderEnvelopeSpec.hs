@@ -30,7 +30,7 @@ import HGeometry.PlaneGraph
 import HGeometry
 import HGeometry.Polygon
 import HGeometry.Polygon.Convex.Instances ()
-import HGeometry.Triangle.Simple
+import HGeometry.Triangle.VertexOnly
 import Ipe hiding (pages)
 import Ipe.Color
 import HGeometry.Plane.RenderProps

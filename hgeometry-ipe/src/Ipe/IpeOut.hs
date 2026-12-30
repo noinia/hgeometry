@@ -54,8 +54,8 @@ import           HGeometry.Polygon.Convex.Unbounded
 import           HGeometry.Polygon.Simple.PossiblyDegenerate
 import           HGeometry.Polygon.WithHoles
 import           HGeometry.Properties
-import qualified HGeometry.Triangle.Simple as Simple
-import           HGeometry.Triangle(Triangle, _SimpleTriangle)
+import qualified HGeometry.Triangle.VertexOnly as VertexOnly
+import           HGeometry.Triangle(Triangle, _VertexOnlyTriangle)
 import           Ipe.Attributes
 import           Ipe.Color (IpeColor(..), gray)
 import           Ipe.FromIpe
@@ -163,13 +163,13 @@ instance HasDefaultIpeOut (PolyLine (Point 2 r)) where
   type DefaultIpeOut (PolyLine (Point 2 r)) = Path
   defIO = ipePolyLine
 
-instance (Eq r, Num r) => HasDefaultIpeOut (Simple.Triangle (Point 2 r)) where
-  type DefaultIpeOut (Simple.Triangle (Point 2 r)) = Path
+instance (Eq r, Num r) => HasDefaultIpeOut (VertexOnly.Triangle (Point 2 r)) where
+  type DefaultIpeOut (VertexOnly.Triangle (Point 2 r)) = Path
   defIO = ipeTriangle
 
 instance (Eq r, Num r) => HasDefaultIpeOut (Triangle side (Point 2 r)) where
   type DefaultIpeOut (Triangle side (Point 2 r)) = Path
-  defIO = ipeTriangle . view _SimpleTriangle
+  defIO = ipeTriangle . view _VertexOnlyTriangle
 
 instance (Fractional r, Ord r, Show r) => HasDefaultIpeOut (LinePV 2 r) where
   type DefaultIpeOut (LinePV 2 r) = Path
@@ -433,9 +433,9 @@ ipeRectangle r = ipeSimplePolygon' @NonEmptyVector . uncheckedFromCCWPoints . No
     Corners tl tr br bl = corners r
 
 -- | Renders a polyline to a Path
-ipeTriangle :: (Eq r, Num r) => IpeOut (Simple.Triangle (Point 2 r)) Path r
+ipeTriangle :: (Eq r, Num r) => IpeOut (VertexOnly.Triangle (Point 2 r)) Path r
 ipeTriangle = ipeSimplePolygon' @NonEmptyVector . uncheckedFromCCWPoints
-            . Simple.toCounterClockwiseTriangle
+            . VertexOnly.toCounterClockwiseTriangle
 
 
 -- | Default rendering of halfplanes

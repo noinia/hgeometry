@@ -11,7 +11,7 @@ import           HGeometry.Ext
 import           HGeometry.Point
 import           HGeometry.Vector
 import           HGeometry.Intersection
-import           HGeometry.Triangle.Simple
+import           HGeometry.Triangle.VertexOnly
 import           R
 import           HGeometry.Polygon.Convex.Unbounded
 import           HGeometry.Polygon.Simple.PossiblyDegenerate

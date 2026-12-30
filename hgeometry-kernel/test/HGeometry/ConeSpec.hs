@@ -4,7 +4,7 @@ import Control.Lens
 import Test.Hspec
 import HGeometry.Point
 import HGeometry.LineSegment
-import HGeometry.Triangle.Simple
+import HGeometry.Triangle.VertexOnly
 import HGeometry.Cone
 import HGeometry.Ext
 import HGeometry.Intersection

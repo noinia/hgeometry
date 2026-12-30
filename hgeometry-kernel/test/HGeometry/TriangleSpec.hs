@@ -8,7 +8,7 @@ import HGeometry.Interval
 import HGeometry.Line
 import HGeometry.Number.Real.Rational
 import HGeometry.Point
-import HGeometry.Triangle.Simple
+import HGeometry.Triangle.VertexOnly
 import HGeometry.Triangle(InOrExcluded(..), )
 import qualified HGeometry.Triangle as T
 import HGeometry.Vector

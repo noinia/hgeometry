@@ -10,7 +10,7 @@ import           System.OsPath
 import           Control.Lens
 import           Data.Foldable
 import           Data.Maybe
-import           HGeometry.Triangle.Simple
+import           HGeometry.Triangle.VertexOnly
 import           HGeometry.Polygon
 import           HGeometry.Point
 import           HGeometry.Line

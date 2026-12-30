@@ -22,7 +22,7 @@ import qualified Data.Vector as Vector
 import qualified Data.Vector.NonEmpty as NonEmptyVector
 import qualified Data.Set as Set
 import qualified Data.Set.NonEmpty as NESet
-import qualified HGeometry.Triangle.Simple as Simple
+import qualified HGeometry.Triangle.VertexOnly as VertexOnly
 import  HGeometry.Triangle
 import           HGeometry.Point
 import           HGeometry.Ext
@@ -62,7 +62,7 @@ instance Arbitrary OBJPointSet where
                         ]
 
 
-newtype T = T (Simple.Triangle (Point 3 R :+ Int))
+newtype T = T (VertexOnly.Triangle (Point 3 R :+ Int))
         deriving (Show)
 
 theIndices (T t) = foldMap (Set.singleton . (^.core)) t
@@ -80,7 +80,7 @@ runCHDemo = chDemo suzannePath
 bruteForceUpperHull :: ( Point_ point 3 r, Ord r, Fractional r, Ord point
                        , Functor set, Foldable set
                        )
-                    => set point -> Set.Set (Simple.Triangle point)
+                    => set point -> Set.Set (VertexOnly.Triangle point)
 bruteForceUpperHull = upperHullWith $ bruteForceVerticesIn boundedDomain
 
 -- | The randomized upper hull algorithm (with a fixed seed )
@@ -89,7 +89,7 @@ upperHull :: ( Point_ point 3 r, Ord r, Fractional r, Ord point
 
              , Show point, Show r, IpeWriteText r
              )
-          => set point -> Set.Set (Simple.Triangle point)
+          => set point -> Set.Set (VertexOnly.Triangle point)
 upperHull = upperHullWith $ verticesIn 0 gen boundedDomain . foldMap1 NESet.singleton
   where
     gen = mkStdGen 1234
@@ -171,7 +171,7 @@ chDemo path = do (obj, pts') <- readPointsFrom path
 
 
 
-fromTriangles :: (Foldable set, Point_ point d r) => set (Simple.Triangle (point :+ Int))
+fromTriangles :: (Foldable set, Point_ point d r) => set (VertexOnly.Triangle (point :+ Int))
               -> Vector.Vector (Element Face)
 fromTriangles = Vector.fromList
               . fmap (\t -> let Vector3 i j k = fmap (^.extra.to fi) (t^.corners)

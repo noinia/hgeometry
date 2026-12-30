@@ -55,7 +55,7 @@ import HGeometry.Point
 import HGeometry.Point.Either
 import HGeometry.Polygon.Simple.Class
 import HGeometry.Polygon.Simple.PossiblyDegenerate
-import HGeometry.Triangle.Simple
+import HGeometry.Triangle.VertexOnly
 import HGeometry.Vector
 import HGeometry.Polygon.Convex.Unbounded
 

@@ -36,7 +36,7 @@ import HGeometry.LineSegment
 import HGeometry.HalfLine
 -- import HGeometry.Cone
 import HGeometry.Triangle
-import qualified HGeometry.Triangle.Simple as Simple
+import qualified HGeometry.Triangle.VertexOnly as VertexOnly
 import Data.List.NonEmpty (NonEmpty)
 
 --------------------------------------------------------------------------------
@@ -87,8 +87,8 @@ instance ( Point_ corner 2 r, Num r
 instance ( Point_ corner 2 r, Num r
          , IsDrawable backend (SimplePolygon corner)
          , Monoid (Rendered backend)
-         ) => IsDrawable backend (Simple.Triangle corner) where
-  type AttrOf backend (Simple.Triangle corner) = AttrOf backend (SimplePolygon corner)
+         ) => IsDrawable backend (VertexOnly.Triangle corner) where
+  type AttrOf backend (VertexOnly.Triangle corner) = AttrOf backend (SimplePolygon corner)
   draw ats tri = draw @backend ats (uncheckedFromCCWPoints tri :: SimplePolygon corner)
   -- if we can draw a simple polygon we can draw a 2d triangle
 

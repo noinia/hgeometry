@@ -20,7 +20,7 @@ import Data.Traversable
 import Data.Coerce
 import Control.Lens
 import HGeometry.Graphics.Camera
-import HGeometry.Triangle.Simple
+import HGeometry.Triangle.VertexOnly
 import HGeometry.Point
 import HGeometry.Properties
 import HGeometry.Ext
