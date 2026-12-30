@@ -5,7 +5,9 @@ module HGeometry.Plane.Randomized2
 
 import           Data.Ord(comparing)
 import           Witherable
-import           Data.Foldable
+import           Data.Foldable hiding (minimumBy, maximumBy)
+import           Data.Foldable1 hiding (minimumBy, maximumBy)
+import Data.Maybe(maybeToList)
 import           HGeometry.Triangle
 import           HGeometry.Plane
 import           HGeometry.Ext
@@ -17,7 +19,6 @@ import           Data.Set.NonEmpty (NESet, pattern IsNonEmpty, pattern IsEmpty)
 import qualified Data.Set.NonEmpty as NESet
 import           System.Random
 import           Control.Lens hiding (Prism, Prism',prism)
-import           Data.Foldable1
 import           Data.List.NonEmpty (NonEmpty(..))
 import           HGeometry.Plane.BruteForce
 import           HGeometry.Plane.Sample
@@ -25,6 +26,9 @@ import           Prelude hiding (filter)
 import           Data.Map.Monoidal (MonoidalMap)
 import qualified Data.Map.Monoidal as Map
 import           Data.Semigroup
+import           HGeometry.Plane.LowerEnvelope.Connected.Primitives(intersectionPoint)
+import           HGeometry.Combinatorial.Util
+
 
 import           System.IO.Unsafe (unsafePerformIO)
 import           Debug.Trace
@@ -74,7 +78,7 @@ verticesIn               :: forall gen plane corner r.
                          -> NESet plane
                          -> Set (EnvVertex r plane)
 verticesIn depth gen0 domain hs
-  | traceShow ("verticesIn",depth, n,domain, hs) False = undefined
+  -- | traceShow ("verticesIn",depth, n,domain, hs) False = undefined
   | n <= n0   = bruteForceVerticesIn domain hs
   | otherwise = lowerEnv $ sampleSubset gen0 r n hs
  where
@@ -90,7 +94,7 @@ verticesIn depth gen0 domain hs
        -- | The envelope; in which each vertex is tagged with whether it lies in the domain
        -- and its conflict list
        env :: TriangulatedLowerEnvelope'' r plane
-       env = debugDraw ("env " <> show depth) $
+       env = -- debugDraw ("env " <> show depth) $
              triangulate . withExtraConflictLists domain rest <$> fromVertices domain vs
 
        -- | Compute the vertices of the sample using a brute force manner
@@ -107,9 +111,9 @@ verticesIn depth gen0 domain hs
        recurse h cell = case conflictListOf cell of
                           IsEmpty       -> mempty
                           IsNonEmpty cl ->
-                                     verticesIn (depth+1) gen cell'
-                                       $ traceShowWith ("recurse with", h, cell', "->",) $
-                                         (definers h cell <> cl)
+                                     verticesIn (depth+1) gen cell' $
+                                       -- $ traceShowWith ("recurse with", h, cell', "->",) $
+                                         (definers' h cell <> cl)
                                         -- FIXME: we can just use: 'cell' rather than cell'
          where cell' = (^.asPoint) <$> cell
 
@@ -137,6 +141,22 @@ tagOpposites :: (Triangle_ triangle side corner) => triangle
 tagOpposites (Triangle_ u v w) = Vector3 (Vector2 u v, w)
                                          (Vector2 v w, u)
                                          (Vector2 w u, v)
+
+
+
+-- | A more sloppy version of definers that just incldues all planes
+-- | that appear at vertices as well.
+definers'         :: forall plane r. (Ord plane, Plane_ plane r, Ord r, Fractional r
+                    , Show plane, Show r
+                    ) => plane -> Prism'' r plane -> NESet.NESet plane
+definers' h prism =  NESet.insertSet h $ foldMap perSide prism
+  where
+    perSide = \case
+      (EdgeIntersection _ _ vs :+ _) -> foldMap Set.singleton vs
+      (ProperVertex v :+ _)          -> foldMap Set.singleton v
+      _                              -> mempty
+
+
 
 -- | Given the plane h bounding the prism from above, computes the *at
 -- most four* definers of the prism. i.e. the planes that contribute
@@ -188,6 +208,101 @@ minimumOn f = minimumByOf folded (comparing f)
 -- | Triangulated lower envelope; with conflict lists
 type TriangulatedLowerEnvelope'' r plane =
   MonoidalMap plane (NonEmpty (Prism'' r plane))
+
+
+data Edge'' r plane = Edge'' (Vector 2 plane) (V r plane) (V r plane)
+
+-- TODO: define this
+-- edgesOf :: TriangulatedLowerEnvelope'' r plane -> NonEmpty (Edge'' plane)
+-- edgesOf = ifoldMap (\h -> foldMap (\prism ->
+--                    )
+
+-- Edge'' (Vector2 h _)
+--                    )
+
+
+--------------------------------------------------------------------------------
+
+
+
+-- | Given the pair of planes h1 h2 that define an edge e, and its two
+-- endpoints u and v (together with) their conflict lists. Compute the at most
+-- two vertices of the lower envelope on the interior of e.
+--
+-- Note that the third plane h3 defining such a vertex must be in the conflict list of
+-- of exactly one of the two endpoints u and v.
+--
+-- if there is a plane h' that appears in both conflict lists then there are no vertices
+-- on the edge.
+verticesOnEdge :: (Plane_ plane r, Ord r, Fractional r, Ord plane)
+               => Vector 2 plane -> V r plane -> V r plane -> Set (EnvVertex r plane)
+verticesOnEdge (Vector2 h1 h2) (u :+ (_,clU)) (v :+ (_,clV))
+    | null (clU `Set.intersection` clV) = case (mu',mv') of
+        (Nothing,Nothing)  -> mempty
+        (Nothing, Just v') -> onSeg v'
+        (Just u', Nothing) -> onSeg u'
+        (Just u', Just v') -> case u' `cmp` v' of
+          GT -> mempty
+          LT -> onSeg u' <> onSeg v'
+          EQ -> let h4 = v'^.core
+                in Set.mapMonotonic (over extraDefiners (h4:)) $ onSeg u'
+                 -- single vertex where all four intersect; so add h4 as as the forth plane
+    | otherwise                         = mempty
+  where
+    -- mu' is the candidate for u'; i.e. the extremal intersection point among the
+    -- planes passing below u. Symetrically mv' is this point for the planes passing below v.
+    mu' = maximumBy cmp [ h3 :+ p | h3 <- toList clU, p <- intersectionPoint' h1 h2 h3 ]
+    mv' = minimumBy cmp [ h3 :+ p | h3 <- toList clV, p <- intersectionPoint' h1 h2 h3 ]
+    intersectionPoint' a b c = maybeToList $ intersectionPoint (Three a b c)
+
+    -- create a vertex out of the intersection point, provided it lies in the interior of the
+    -- edge.
+    onSeg (h3 :+ (Point3 x y z))
+          | up `cmp'` p == LT && p `cmp'` vp == LT = Set.singleton $ EnvVertex h1 h2 h3 [] p z
+          | otherwise                              = mempty
+      where
+        p = Point2 x y
+        up = u^.asPoint
+        vp = v^.asPoint
+
+    cmp' = cmpInDirection (v .-. u)
+    cmp (_ :+ p) (_ :+ q) = cmp' (projectPoint @2 p) (projectPoint q)
+   -- compute the extremal intersection points w.r.t the direction
+   -- from u to v let u' be the point from the onlyU planes, and v'
+   -- from the onlyV planes. if u' appears before v' then u' and v'
+   -- are actually vertices on the envelope we report the subset of
+   -- those that appears on the edge uv (ie. if they appear in between
+   -- u) and v. otherwise, there is no vertex on the edge.
+
+
+maximumBy :: Foldable f => (a -> a -> Ordering) -> f a -> Maybe a
+maximumBy = maximumByOf folded
+
+minimumBy :: Foldable f => (a -> a -> Ordering) -> f a -> Maybe a
+minimumBy = minimumByOf folded
+
+
+classify :: Ord a => Set a -> Set a -> (Set a, Set a, Set a)
+classify xs ys = (xs `Set.difference` ys, ys `Set.difference` xs, xs `Set.intersection` ys)
+
+-- | Given two ordered lists xs ys, returns a triple with (onlyInXS, onlyInYS, inBoth)
+-- classify'               :: Ord a => [a] -> [a] -> ([a],[a],[a])
+-- classify' []     ys     = ([],ys,[])
+-- classify' xs     []     = (xs,[],[])
+-- classify' (x:xs) (y:ys) = case x `compare` y of
+--     LT -> over _1 (x:) $ classify' xs     (y:ys)
+--     GT -> over _2 (y:) $ classify' (x:xs) ys
+--     EQ -> over _3 (x:) $ classify' xs     ys
+
+
+
+
+-- this is very similar to merge from mergeSort
+
+
+
+--------------------------------------------------------------------------------
+
 
 -- | Compute the conflict lists of the extra vertices, i.e. the corners of the
 -- domain and the intersection points on the boundary.
