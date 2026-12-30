@@ -54,6 +54,7 @@ common all-setup
       , aeson                     >= 2.1           && < 3
       , nonempty-vector           >= 0.2           && < 1
       , data-default              >= 0.8           && < 1
+      , semialign                 >= 1.3           && < 1.5
 
     default-language: GHC2024
 
@@ -120,6 +121,7 @@ library
         HGeometry.Polygon.Simple
         HGeometry.Polygon.Simple.Class
         HGeometry.Polygon.Simple.PossiblyDegenerate
+        HGeometry.Polygon.Simple.WithEdgeData
 
         HGeometry.Polygon.WithHoles
 
@@ -127,6 +129,7 @@ library
         HGeometry.Polygon.Simple.Type
         HGeometry.Polygon.Simple.Implementation
         HGeometry.Polygon.Simple.InPolygon
+
 
 --------------------------------------------------------------------------------
 -- * HGeometry-quickcheck
