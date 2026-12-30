@@ -40,9 +40,9 @@ type CurrentEdge r = ClosedLineSegment (Point 2 r)
 -- intersect the input polygon.
 --
 -- \(O(n\log n + k)\), where k is the output size.
-hachuring          :: forall polygon vertex r.
+hachuring          :: forall polygon vertex edge r.
                      ( BidirGraph_ polygon
-                     , Polygon_ polygon vertex r
+                     , Polygon_ polygon edge vertex r
                      , HasEdges polygon polygon
                      , Ord r, Fractional r)
                   => Vector 2 r

@@ -19,7 +19,7 @@ spec = describe "testing vertices" $
          it "using both points and ext points" $
            let (a,b) = test in a `shouldBe` b
 
-foo :: SimplePolygon_ simplePolygon point r => simplePolygon -> NonEmpty (Point 2 r)
+foo :: SimplePolygon_ simplePolygon edge point r => simplePolygon -> NonEmpty (Point 2 r)
 foo = toNonEmptyOf (vertices.asPoint)
 
 

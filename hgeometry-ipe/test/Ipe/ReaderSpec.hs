@@ -102,6 +102,6 @@ getDataFileName :: OsPath -> IO OsPath
 getDataFileName = decodeFS >=> Paths.getDataFileName >=> encodeFS
 
 
-isCounterClockwise :: (Num r, Eq r, SimplePolygon_ simplePolygon point r)
+isCounterClockwise :: (Num r, Eq r, SimplePolygon_ simplePolygon edge point r)
                    => simplePolygon -> Bool
 isCounterClockwise = (\x -> x == abs x) . signedArea2X
