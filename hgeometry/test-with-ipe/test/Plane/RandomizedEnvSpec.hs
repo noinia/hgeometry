@@ -15,6 +15,7 @@ import           System.OsPath
 import           Ipe
 import qualified Data.Set as Set
 import           System.Random
+import Data.Map.Monoidal qualified as MonoidalMap
 import           Data.Foldable (Foldable(..))
 import           HGeometry.Kernel
 import           HGeometry.Triangle
@@ -115,7 +116,24 @@ squareMark = "mark/square(sx)"
 --------------------------------------------------------------------------------
 
 
-bug = prop "same voronoi vertices as brute force" $
+
+verticesOf' :: Ord r => Set.Set (EnvVertex r plane)
+            -> MonoidalMap.MonoidalMap (Point 3 r) [EnvVertex r plane]
+verticesOf' = foldMap (\v -> MonoidalMap.singleton (location v) [v])
+
+randomizedSameAsBruteForce = describe "randomized same as brute force" $ do
+    prop "randomized2 same as (new) brute force" $
+      \((SameAsBruteForce (Input3 planes) domain gen) :: SameAsBruteForce MyPlane)->
+        let rand   = verticesOf' (Randomized.verticesIn 0 gen domain planes)
+            bf     = verticesOf' (bruteForceVerticesIn domain planes)
+            rand'  = MonoidalMap.keysSet rand
+            bf'    = MonoidalMap.keysSet bf
+            missing = foldr MonoidalMap.delete bf rand'
+        in counterexample ("missing " <> show missing) $
+           -- counterexample ("extra "   <> show (rand `Set.difference` bf)) $
+           rand' === bf'
+
+    prop "same voronoi vertices as brute force" $
       \((SameAsBruteForce (Input3 points') domain gen) :: SameAsBruteForce (Point 2 R)) ->
         let points = NonEmpty.zipWith (:+) (toNonEmpty points') colors
             vv     = Set.map WeakV $ voronoiVerticesIn' gen domain points
@@ -141,17 +159,6 @@ bug = prop "same voronoi vertices as brute force" $
                vv
                ===
                bruteF
-
-
-randomizedSameAsBruteForce = describe "randomized same as brute force" $ do
-    xprop "randomized2 same as (new) brute force" $
-      \((SameAsBruteForce (Input3 planes) domain gen) :: SameAsBruteForce MyPlane)->
-        let rand = verticesOf (Randomized.verticesIn 0 gen domain planes)
-            bf   = verticesOf (bruteForceVerticesIn domain planes)
-        in counterexample ("missing " <> show (bf `Set.difference` rand)) $
-           counterexample ("extra "   <> show (rand `Set.difference` bf)) $
-           rand === bf
-    bug
 
     prop "manual" $
       let planes :: NESet.NESet (Plane R)
@@ -238,3 +245,58 @@ debug = withArgs ["--seed", "1070874672" ] $
 
 
 --------------------------------------------------------------------------------
+
+bugInput :: NESet.NESet MyPlane
+bugInput = NESet.fromList . NonEmpty.fromList . map MyPlane $
+     [Plane (-34) (-23) 30
+     ,Plane (-28) (-15) 15
+     ,Plane (-25) 31 11
+     ,Plane (-22.7) 26 35
+     ,Plane (-22.4) 12.4 (-22.5)
+     ,Plane (-21.8) 21 21.2
+     ,Plane (-21.8) (-22) 34
+     ,Plane (-21.25) 22.7 (-23) -- 1
+     ,Plane (-6) 19 10
+     ,Plane 2.1 29.6 1     -- 2
+     ,Plane 4 (-6) (-19)
+     ,Plane 4.25 28.7 1
+     ,Plane 6 1.6 39
+     ,Plane 6 16 14
+     ,Plane 10.8 (-32) 37
+     ,Plane 18.5 (-21) 34
+     ,Plane 37.47 (-29.7) (-18.6) -- 3
+     ,Plane 37.54 31 22.81
+     ]
+
+bugDomain :: Triangle InOrExcluded (Point 2 R)
+bugDomain = (mkTriangle (Point2 15 (-24.6))
+                        (Point2 24.85714 2.64705)
+                        (Point2 (-16.92858) 20.06896)
+             )& sides @(Triangle () (Point 2 R)) .~ Vector3 Included Included Excluded
+
+myGen :: StdGen
+myGen = mkStdGen 1070874672
+
+-- read "
+-- StdGen {unStdGen = SMGen 7233188113542599437 614480483733483467}"
+
+bug :: Spec
+bug = describe "randomized2 same as (new) brute force" $ do
+       let planes = bugInput
+           domain = bugDomain
+           gen = myGen
+      -- \((SameAsBruteForce (Input3 planes) domain gen) :: SameAsBruteForce MyPlane)->
+       let rand   = verticesOf' (Randomized.verticesIn 0 gen domain planes)
+           bf     = verticesOf' (bruteForceVerticesIn domain planes)
+           rand'  = MonoidalMap.keysSet rand
+           bf'    = MonoidalMap.keysSet bf
+           missing = foldr MonoidalMap.delete bf rand'
+        -- in counterexample ("missing " <> show missing) $
+        --    -- counterexample ("extra "   <> show (rand `Set.difference` bf)) $
+       it "answer" $
+          rand' `shouldBe` bf'
+       it "blah" $
+          missing `shouldBe` mempty
+
+
+-- -0.5517 -1.61106
