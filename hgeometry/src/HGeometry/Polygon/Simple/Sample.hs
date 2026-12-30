@@ -69,7 +69,7 @@ sample (Sampler total m) g = maybe err snd . flip Map.lookupLE m <$> uniformRM (
 -- with probability proportional to its area.
 --
 -- \(O(N\log N)\), where \(N\) is the total size of all polygons.
-triangleSampler :: (SimplePolygon_ polygon point r, Num r, Ord r, Foldable1 nonEmpty)
+triangleSampler :: (SimplePolygon_ polygon edge point r, Num r, Ord r, Foldable1 nonEmpty)
                 => nonEmpty polygon -> Sampler r (Triangle point)
 triangleSampler = buildSampler . fmap (\tri -> (triangleSignedArea2X tri, tri))
                 . foldMap1 toTriangles
@@ -83,7 +83,7 @@ samplePoint sampler g = sample sampler g >>= flip sampleFromTriangle g
 -- pointSampler if the goal is to sample multiple points.
 --
 -- \(O(N\log N)\), where \(N\) is the total size of all polygons.
-sampleFromPolygons       :: ( SimplePolygon_ polygon point r, StatefulGen g m
+sampleFromPolygons       :: ( SimplePolygon_ polygon edge point r, StatefulGen g m
                             , Foldable1 nonEmpty, Real r, Ord r, UniformRange r
                             )
                           => nonEmpty polygon -> g -> m (Point 2 Double)
@@ -92,7 +92,7 @@ sampleFromPolygons pgs g = flip samplePoint g $ triangleSampler pgs
 -- | Uniformly samples a point in a polygon.
 --
 -- \(O(n\log n)\)
-sampleFromPolygon   :: ( SimplePolygon_ polygon point r, Ord r, Real r, UniformRange r
+sampleFromPolygon   :: ( SimplePolygon_ polygon edge point r, Ord r, Real r, UniformRange r
                        , StatefulGen g m)
                     => polygon -> g -> m (Point 2 Double)
 sampleFromPolygon p = sampleFromPolygons $ p NonEmpty.:| []
@@ -120,7 +120,7 @@ doubleP :: (Point_ point 2 r, Real r) => point -> Point 2 Double
 doubleP = over coordinates realToFrac . view asPoint
 
 -- | Triangulates a polygon \(O(n \log n)\).
-toTriangles :: (SimplePolygon_ polygon point r, Num r, Ord r)
+toTriangles :: (SimplePolygon_ polygon edge point r, Num r, Ord r)
             => polygon -> NonEmpty.NonEmpty (Triangle point)
 toTriangles = NonEmpty.fromList . fmap (fmap (view core))
             . mapMaybe asTriangle . toListOf outerBoundaryPolygons . triangulate @()

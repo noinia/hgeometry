@@ -159,8 +159,8 @@ spec = describe "Convex Polygon tests" $ do
 --------------------------------------------------------------------------------
 
 -- | Center the given polygon at the origin. I.e. places the centroid at the origin.
-centerAtOrigin    :: forall polygon point r.
-                     ( SimplePolygon_ polygon  point r
+centerAtOrigin    :: forall polygon point edge r.
+                     ( SimplePolygon_ polygon  edge point r
                      , Fractional r
                      , IsTransformable polygon
                      ) => polygon -> polygon
@@ -168,8 +168,8 @@ centerAtOrigin pg = translateBy (origin .-. (centroid pg :: Point 2 r)) pg
 
 
 naiveMinkowski     :: ( Ord r, Num r
-                      , ConvexPolygon_ convexPolygon  point r
-                      , ConvexPolygon_ convexPolygon' point' r
+                      , ConvexPolygon_ convexPolygon  edge  point r
+                      , ConvexPolygon_ convexPolygon' edge' point' r
                       )
                    => convexPolygon -> convexPolygon'
                    -> ConvexPolygon (point :+ point')

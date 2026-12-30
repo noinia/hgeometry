@@ -263,11 +263,12 @@ class VertexContainer (HoleF polygon) (Vertex polygon) => HasHoles polygon where
 -- | A class representing (planar) polygons. The edges of the polygon
 -- may not intersect.
 class ( HasOuterBoundary polygon
-      , Vertex      polygon ~ point
-      , Point_ point 2 r
+      , Vertex      polygon ~ vertex
+      , Edge        polygon ~ edge
+      , Point_ vertex 2 r
       , NumType polygon ~ r, Dimension polygon ~ 2
       , HasHoles polygon
-      ) => Polygon_ polygon point r where
+      ) => Polygon_ polygon edge vertex r where
 
     -- signedArea2X pg -
 
@@ -275,8 +276,8 @@ class ( HasOuterBoundary polygon
   -- | Finds the extreme points, minimum and maximum, in a given direction
   --
   -- running time: \(O(n)\)
-  extremes      :: (Num r, Ord r, Point_ point 2 r)
-                => Vector 2 r -> polygon -> (point, point)
+  extremes      :: (Num r, Ord r, Point_ vertex 2 r)
+                => Vector 2 r -> polygon -> (vertex, vertex)
   extremes u pg = ( first1Of (minimumVertexBy (cmpInDirection2 u)) pg
                   , first1Of (maximumVertexBy (cmpInDirection2 u)) pg
                   )
@@ -300,20 +301,20 @@ instance HasHoles polygon => HasHoles (polygon :+ extra) where
   holes    = core .> holes
   holeAt i = core .> holeAt i
 
-instance Polygon_ polygon point r  => Polygon_ (polygon :+ extra) point r where
+instance Polygon_ polygon edge vertex r  => Polygon_ (polygon :+ extra) edge vertex r where
   extremes u = extremes u . view core
   ccwPredecessorOf u = core .> ccwPredecessorOf u
   ccwSuccessorOf   u = core .> ccwSuccessorOf   u
 
 --------------------------------------------------------------------------------
 
-instance (Point_ point 2 r, Num r, Eq r) => HasOuterBoundary (Triangle side point) where
+instance (Point_ vertex 2 r, Num r, Eq r) => HasOuterBoundary (Triangle side vertex) where
   outerBoundaryVertexAt i = singular (vertexAt $ i `mod` 3)
   outerBoundary = vertices
   ccwOuterBoundaryFrom i = _VertexOnlyTriangle .> ccwOuterBoundaryFrom i
   cwOuterBoundaryFrom i  = _VertexOnlyTriangle .> cwOuterBoundaryFrom i
 
-instance (Point_ point 2 r, Num r, Eq r) => HasOuterBoundary (VertexOnly.Triangle point) where
+instance (Point_ vertex 2 r, Num r, Eq r) => HasOuterBoundary (VertexOnly.Triangle vertex) where
   outerBoundaryVertexAt i = singular (vertexAt $ i `mod` 3)
   outerBoundary = vertices
   ccwOuterBoundaryFrom i pvFv tri = ifCCW tri id reversed (traverseTriangleFrom i) pvFv tri
@@ -322,23 +323,23 @@ instance (Point_ point 2 r, Num r, Eq r) => HasOuterBoundary (VertexOnly.Triangl
 
 -- | Helper to reverse the orientation of the traversal depending on the orientation
 -- of the triangle.
-ifCCW         :: (Point_ point 2 r, Num r, Eq r)
-              => VertexOnly.Triangle point
-              -> Iso' (VertexOnly.Triangle point) (VertexOnly.Triangle point)
-              -> Iso' (VertexOnly.Triangle point) (VertexOnly.Triangle point)
-              -> IndexedTraversal1' Int (VertexOnly.Triangle point) point
-              -> IndexedTraversal1' Int (VertexOnly.Triangle point) point
+ifCCW         :: (Point_ vertex 2 r, Num r, Eq r)
+              => VertexOnly.Triangle vertex
+              -> Iso' (VertexOnly.Triangle vertex) (VertexOnly.Triangle vertex)
+              -> Iso' (VertexOnly.Triangle vertex) (VertexOnly.Triangle vertex)
+              -> IndexedTraversal1' Int (VertexOnly.Triangle vertex) vertex
+              -> IndexedTraversal1' Int (VertexOnly.Triangle vertex) vertex
 ifCCW tri f g t
   | (\x -> x == abs x) . triangleSignedArea2X $ tri = f.t
   | otherwise                                       = g.t
 
 -- | Traverse the boundary of a triangle from the given starting vertex
-traverseTriangleFrom   :: forall point. Int
-                       -> IndexedTraversal1' Int (VertexOnly.Triangle point) point
+traverseTriangleFrom   :: forall vertex. Int
+                       -> IndexedTraversal1' Int (VertexOnly.Triangle vertex) vertex
 traverseTriangleFrom i = conjoined trav (itrav . indexed)
   where
     trav :: Apply.Apply f
-         => (point -> f point) -> VertexOnly.Triangle point -> f (VertexOnly.Triangle point)
+         => (vertex -> f vertex) -> VertexOnly.Triangle vertex -> f (VertexOnly.Triangle vertex)
     trav f (VertexOnly.Triangle a b c) = case i `mod` 3 of
         0 -> VertexOnly.Triangle
               <$> f a Apply.<.> f b Apply.<.> f c
@@ -347,7 +348,7 @@ traverseTriangleFrom i = conjoined trav (itrav . indexed)
         _ -> (\c' a' b' -> VertexOnly.Triangle a' b' c')
              <$> f c Apply.<.> f a Apply.<.> f b
     itrav :: Apply.Apply f
-          => (Int -> point -> f point) -> VertexOnly.Triangle point -> f (VertexOnly.Triangle point)
+          => (Int -> vertex -> f vertex) -> VertexOnly.Triangle vertex -> f (VertexOnly.Triangle vertex)
     itrav f (VertexOnly.Triangle a b c) = case i `mod` 3 of
         0 -> VertexOnly.Triangle
              <$> f 0 a Apply.<.> f 1 b Apply.<.> f 2 c
@@ -359,7 +360,7 @@ traverseTriangleFrom i = conjoined trav (itrav . indexed)
 
 -- We need Rectanlge to be an instance of HasVertices' first; but that requires
 -- that vertices is a fold rather than a traversal.
--- instance (Point_ point 2 r, Num r) => HasOuterBoundary (Rectangle point) where
+-- instance (Point_ vertex 2 r, Num r) => HasOuterBoundary (Rectangle vertex) where
 --   outerBoundaryVertexAt i = undefined
 --   ccwOuterBoundaryFrom i = undefined
 --   cwOuterBoundaryFrom i = undefined
@@ -369,10 +370,10 @@ traverseTriangleFrom i = conjoined trav (itrav . indexed)
 -- data MultiPG
 -- data SimplePG
 
--- class DerivingStrategyPolygon strat polygon point r | polygon point r -> strat where
---   derivedArea :: Fractional r => polygon point r -> r
+-- class DerivingStrategyPolygon strat polygon vertex r | polygon vertex r -> strat where
+--   derivedArea :: Fractional r => polygon vertex r -> r
 
--- instance (SimplePolygon_ polygon point r) =>  DerivingStrategyPolygon SimplePG polygon point r where
+-- instance (SimplePolygon_ polygon vertex r) =>  DerivingStrategyPolygon SimplePG polygon vertex r where
 --   derivedArea = signedArea -- abs . signedArea
 --                 -- since the polygon is stored in CCW order, there is no need to actually
 --                 -- use the absolute value.

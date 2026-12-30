@@ -98,7 +98,7 @@ fromPolygon poly = undefined
 -- TODO: tag the holes ?
 
 
-fromPolygons :: ( Polygon_ polygon vertex r
+fromPolygons :: ( Polygon_ polygon edge vertex r
                 , Foldable1 nonEmpty
                 ) => nonEmpty polygon -> PlaneGraph s vertex () [polygon]
 fromPolygons = undefined

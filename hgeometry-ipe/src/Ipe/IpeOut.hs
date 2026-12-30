@@ -390,7 +390,7 @@ pathSegment = PolyLineSegment . fmap (^.asPoint) . lineSegmentToPolyLine
     lineSegmentToPolyLine s = polyLineFromPoints . NonEmpty.fromList $ [s^.start, s^.end]
 
 -- | Render as a polygon
-ipePolygon    :: Polygon_ polygon point r => IpeOut polygon Path r
+ipePolygon    :: Polygon_ polygon edge point r => IpeOut polygon Path r
 ipePolygon pg = Path (outer <| inners) :+ def
   where
     outer  = toPolygonPathSegment pg
@@ -406,7 +406,7 @@ toPolygonPathSegment = PolygonPath AsIs . uncheckedFromCCWPoints
   -- the polygon just using the outerBoundaryFold, but whatever.
 
 -- | Draw a polygon
-ipeSimplePolygon    :: (SimplePolygon_ simplePolygon point r)
+ipeSimplePolygon    :: (SimplePolygon_ simplePolygon edge point r)
                     => IpeOut simplePolygon Path r
 ipeSimplePolygon pg = path (PolygonPath AsIs pg') :+ def
   where

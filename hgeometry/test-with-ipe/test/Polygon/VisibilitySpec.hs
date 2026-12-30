@@ -253,7 +253,7 @@ myScene camera seg inputPolygon = foldMap (renderSliceWith camera)
 visibilityPillarWith          :: ( ConstructablePoint_ point 2 r, Point_ vertex 2 r
                                  , LineSegment_ lineSegment point
                                  , HasSquaredEuclideanDistance vertex
-                                 , SimplePolygon_ polygon vertex r
+                                 , SimplePolygon_ polygon edge vertex r
                                  , Ord r, Fractional r
                                  )
                               => Int

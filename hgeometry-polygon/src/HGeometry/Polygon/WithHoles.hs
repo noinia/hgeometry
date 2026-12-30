@@ -200,10 +200,17 @@ error' s u = error $ s <> ", vertex " <> show u <> " not on outer boundary"
 mapEdge       :: (Int,Int) -> (VtxIx,VtxIx)
 mapEdge (u,v) = (Outer u, Outer v)
 
+instance HoleContainer h f point => HasEdges' (PolygonalDomainF h f point) where
+  type Edge   (PolygonalDomainF h f point) = ()
+  type EdgeIx (PolygonalDomainF h f point) = VtxIx
+
+  edgeAt u pUnitFUnit poly = poly <$ indexed pUnitFUnit u ()
+  numEdges pg = numEdges (pg^.outerBoundaryPolygon) + sumOf (holes.to numEdges) pg
+
 instance ( Point_ point 2 r
          , HasFromFoldable1 f
          , HoleContainer h f point
-         ) => Polygon_ (PolygonalDomainF h f point) point r where
+         ) => Polygon_ (PolygonalDomainF h f point) () point r where
   extremes u = extremes u . view outerBoundaryPolygon
   ccwPredecessorOf = \case
     Outer u   -> reindexed Outer     $ outerBoundaryPolygon .> ccwPredecessorOf u

@@ -121,6 +121,16 @@ instance HasVertices' (SimplePolygonF f point) => HasVertices' (ConvexPolygonF f
   vertexAt i = _UncheckedConvexPolygon . vertexAt i
   numVertices = numVertices . view _UncheckedConvexPolygon
 
+instance HasEdges' (SimplePolygonF f point) => HasEdges' (ConvexPolygonF f point) where
+  type Edge   (ConvexPolygonF f point) = Edge   (SimplePolygonF f point)
+  type EdgeIx (ConvexPolygonF f point) = EdgeIx (SimplePolygonF f point)
+  edgeAt i = _UncheckedConvexPolygon . edgeAt i
+  numEdges = numEdges . view _UncheckedConvexPolygon
+
+instance ( HasEdges (SimplePolygonF f point) (SimplePolygonF f point')
+         ) => HasEdges (ConvexPolygonF f point) (ConvexPolygonF f point') where
+  edges = _UncheckedConvexPolygon . edges
+
 instance ( HasOuterBoundary (SimplePolygonF f point)
          , VertexIx (SimplePolygonF f point) ~ Int
          ) =>
@@ -132,18 +142,18 @@ instance ( HasOuterBoundary (SimplePolygonF f point)
 
 instance HasHoles (ConvexPolygonF f point)
 
-instance ( SimplePolygon_ (SimplePolygonF f point) point r
+instance ( SimplePolygon_ (SimplePolygonF f point) edge point r
          , Point_ point 2 r
-         ) => Polygon_ (ConvexPolygonF f point) point r where
+         ) => Polygon_ (ConvexPolygonF f point) edge point r where
   extremes u p = (maxInDirection ((-1) *^ u) p, maxInDirection u p)
   ccwPredecessorOf u = _UncheckedConvexPolygon.ccwPredecessorOf u
   ccwSuccessorOf   u = _UncheckedConvexPolygon.ccwSuccessorOf u
 
 
-instance ( SimplePolygon_ (SimplePolygonF f point) point r
+instance ( SimplePolygon_ (SimplePolygonF f point) edge point r
          , Point_ point 2 r
-         ) => SimplePolygon_ (ConvexPolygonF f point) point r where
-  type ConstructableSimplePolygon (ConvexPolygonF f point) point r =
+         ) => SimplePolygon_ (ConvexPolygonF f point) edge point r where
+  type ConstructableSimplePolygon (ConvexPolygonF f point) edge point r =
     ( VertexContainer f point
     , Ord r
     , Num r
@@ -152,9 +162,9 @@ instance ( SimplePolygon_ (SimplePolygonF f point) point r
   uncheckedFromCCWPoints = ConvexPolygon . uncheckedFromCCWPoints
   fromPoints pts = fromPoints pts >>= fromSimplePolygon
 
-instance ( SimplePolygon_ (SimplePolygonF f point) point r
+instance ( SimplePolygon_ (SimplePolygonF f point) edge point r
          , Point_ point 2 r
-         ) => ConvexPolygon_ (ConvexPolygonF f point) point r where
+         ) => ConvexPolygon_ (ConvexPolygonF f point) edge point r where
 
 
 -- | Smart constructor to construct a strictly convex polygon from a
@@ -167,12 +177,12 @@ fromSimplePolygon pg
 
 
 instance ( Show point
-         , SimplePolygon_ (ConvexPolygonF f point) point r
+         , SimplePolygon_ (ConvexPolygonF f point) edge point r
          ) => Show (ConvexPolygonF f point) where
   showsPrec = showsPrecSimplePolygon "ConvexPolygon"
 
 instance ( Read point
-         , SimplePolygon_ (ConvexPolygonF f point) point r
+         , SimplePolygon_ (ConvexPolygonF f point) edge point r
          ) => Read (ConvexPolygonF f point) where
   readsPrec = readsPrecSimplePolygon "ConvexPolygon"
 
@@ -245,13 +255,13 @@ isConvex = allOf outerBoundaryWithNeighbours isConvexVertex
 -- pre: The input polygon is strictly convex.
 --
 -- running time: \(O(\log n)\)
-maxInDirection   :: (Num r, Ord r, ConvexPolygon_ convexPolygon point r)
+maxInDirection   :: (Num r, Ord r, ConvexPolygon_ convexPolygon edge point r)
                  => Vector 2 r -> convexPolygon -> point
 maxInDirection u = findMaxWith (cmpInDirection2 u)
 
 -- | Find the maximum vertex in a convex polygon using a binary search.
 -- \( O(\log n) \)
-findMaxWith        :: (ConvexPolygon_ convexPolygon point r)
+findMaxWith        :: (ConvexPolygon_ convexPolygon edge point r)
                    => (point -> point -> Ordering)
                    -> convexPolygon -> point
 findMaxWith cmp pg = pg^.outerBoundaryVertexAt (worker 0 n)
@@ -288,7 +298,7 @@ findMaxWith cmp pg = pg^.outerBoundaryVertexAt (worker 0 n)
 --   convex polygon.
 --
 -- \( O(\log n) \)
-inConvex :: ( ConvexPolygon_ convexPolygon point r
+inConvex :: ( ConvexPolygon_ convexPolygon edge point r
             , Point_ queryPoint 2 r, Num r, Ord r)
          => queryPoint -> convexPolygon
          -> PointLocationResultWith (VertexIx convexPolygon) (VertexIx convexPolygon)
@@ -323,7 +333,7 @@ inConvex (view asPoint -> q) poly = case q `onSegment` leftEdge of
 
     point x = poly^.outerBoundaryVertexAt x.asPoint
 
-instance ConvexPolygon_ (ConvexPolygonF f point) point r
+instance ConvexPolygon_ (ConvexPolygonF f point) edge point r
          => HasInPolygon (ConvexPolygonF f point) point r where
   inPolygon = inConvex
 
@@ -343,7 +353,7 @@ instance ( HasInPolygon (ConvexPolygonF f point) point r, Num r, Ord r
 --------------------------------------------------------------------------------
 
 instance ( Num r, Ord r
-         , ConvexPolygon_ (ConvexPolygonF nonEmpty vertex) vertex r
+         , ConvexPolygon_ (ConvexPolygonF nonEmpty vertex) edge vertex r
          )
          => LinePV 2 r `HasIntersectionWith` ConvexPolygonF nonEmpty vertex where
   l `intersects` poly = case (onSide p l, onSide q l) of
@@ -363,7 +373,7 @@ type instance Intersection (LinePV 2 r)
   Maybe (PossiblyDegenerateSegment (Point 2 r) (ClosedLineSegment (Point 2 r)))
 
 instance ( Fractional r, Ord r
-         , ConvexPolygon_ (ConvexPolygonF nonEmpty vertex) vertex r
+         , ConvexPolygon_ (ConvexPolygonF nonEmpty vertex) edge vertex r
          )
          => LinePV 2 r `IsIntersectableWith` ConvexPolygonF nonEmpty vertex where
   l `intersect` poly = case mapMaybe (l `intersect`) edgeSegs of
@@ -384,7 +394,7 @@ instance ( Fractional r, Ord r
 
 
 instance ( Fractional r, Ord r
-         , ConvexPolygon_ (ConvexPolygonF nonEmpty vertex) vertex r
+         , ConvexPolygon_ (ConvexPolygonF nonEmpty vertex) edge vertex r
          )
           => LinePV 2 r `IsIntersectableWith`
                PossiblyDegenerateSimplePolygon vertex (ConvexPolygonF nonEmpty vertex) where

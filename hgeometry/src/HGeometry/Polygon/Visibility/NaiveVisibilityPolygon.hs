@@ -31,10 +31,10 @@ import           HGeometry.Properties
 
 -- | Naive O(n^2) time algorithm to compute the visibility polygon of a point inside a
 -- simple polygon.
-visibilityPolygon :: forall point vertex polygon r.
+visibilityPolygon :: forall point vertex polygon edge r.
                      ( Point_ point 2 r, Point_ vertex 2 r
                      , HasSquaredEuclideanDistance vertex
-                     , SimplePolygon_ polygon vertex r
+                     , SimplePolygon_ polygon edge vertex r
                      , Ord r, Fractional r
                      )
                   => point -> polygon -> SimplePolygon (Definer polygon)

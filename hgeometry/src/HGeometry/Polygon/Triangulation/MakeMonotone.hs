@@ -38,8 +38,8 @@ import qualified VectorBuilder.Vector as Builder
 -- into y-monotone subpolygons.
 --
 -- running time: \(O(n\log n)\)
-makeMonotone    :: forall s polygon point r.
-                   (SimplePolygon_ polygon point r, Ord r, Num r)
+makeMonotone    :: forall s polygon point edge r.
+                   (SimplePolygon_ polygon edge point r, Ord r, Num r)
                 => polygon
                 -> CPlaneGraph s point PolygonEdgeType PolygonFaceData
 makeMonotone pg = constructGraph pg (computeDiagonals pg)
@@ -49,7 +49,7 @@ makeMonotone pg = constructGraph pg (computeDiagonals pg)
 -- the polygon into y-monotone pieces.
 --
 -- running time: \(O(n\log n)\)
-computeDiagonals    :: ( Polygon_ polygon point r, Point_ point 2 r
+computeDiagonals    :: ( Polygon_ polygon edge point r, Point_ point 2 r
                        , Ord r, Num r, Ord (VertexIx polygon)
                        )
                     => polygon -> [Diagonal polygon]
@@ -64,7 +64,7 @@ computeDiagonals pg =
                                               (pg^.ccwSuccessorOf i.withIndex._1)
 
 -- | Assigns a vertex type to the given vertex
-classify        :: ( Polygon_ polygon  point r, Num r, Ord r, Point_ point 2 r)
+classify        :: ( Polygon_ polygon  edge point r, Num r, Ord r, Point_ point 2 r)
                 => polygon -> VertexIx polygon -> point -> VertexType
 classify pg i c = let p = pg^.ccwPredecessorOf i
                       n = pg^.ccwSuccessorOf i
@@ -88,10 +88,10 @@ p `cmpSweep` q = comparing (^.yCoord) p q <> comparing (Down . (^.xCoord)) p q
 
 
 -- | Handle an event
-handle :: forall polygon point r. ( Polygon_ polygon point r
-                                  , Point_ point 2 r, Num r, Ord r
-                                  , Ord (VertexIx polygon)
-                                  )
+handle :: forall polygon point edge r. ( Polygon_ polygon edge point r
+                                       , Point_ point 2 r, Num r, Ord r
+                                       , Ord (VertexIx polygon)
+                                       )
        => polygon
        -> (StatusSruct polygon, [Diagonal polygon]) -> Event polygon
        -> (StatusSruct polygon, [Diagonal polygon])
@@ -227,7 +227,7 @@ helper i status = status^.helpers.at i
 data VertexType = Start | Merge | Split | End | Regular deriving (Show,Read,Eq)
 
 -- | Classify all vertices of the polygon; i.e. compute their vertex types.
-classifyVertices    :: ( Polygon_ polygon  point r, Num r, Ord r, Point_ point 2 r)
+classifyVertices    :: ( Polygon_ polygon  edge point r, Num r, Ord r, Point_ point 2 r)
                     => polygon -> [(VertexIx polygon, VertexType)]
 classifyVertices pg = (\(i,v) -> (i, classify pg i v)) <$> pg^@..vertices
 

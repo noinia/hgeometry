@@ -41,7 +41,7 @@ import           HGeometry.Polygon.Simple.Class
 --
 -- FIXME: This currently returns the VertexIx's in the *original* polygons, rather than
 -- in the new polygon.
-merge       :: (ConvexPolygon_ convexPolygon point r, Num r, Ord r)
+merge       :: (ConvexPolygon_ convexPolygon edge point r, Num r, Ord r)
             => convexPolygon -> convexPolygon
             -> ( convexPolygon
                , ClosedLineSegment (point :+ VertexIx convexPolygon)

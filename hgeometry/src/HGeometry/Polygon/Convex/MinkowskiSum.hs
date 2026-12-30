@@ -38,8 +38,8 @@ import           HGeometry.Polygon.Simple.Class
 --
 -- running time: \(O(n+m)\).
 minkowskiSum     :: ( Ord r, Num r
-                    , ConvexPolygon_ convexPolygon  point r
-                    , ConvexPolygon_ convexPolygon' point' r
+                    , ConvexPolygon_ convexPolygon  edge  point r
+                    , ConvexPolygon_ convexPolygon' edge' point' r
                     )
                  => convexPolygon -> convexPolygon'
                  -> ConvexPolygon (point :+ point')
@@ -68,7 +68,7 @@ minkowskiSum p q = uncheckedFromCCWPoints . NonEmpty.fromList
           GT -> merge' vs0      (w':|ws)
           EQ -> merge' (v':|vs) (w':|ws)
 
-bottomMost :: (Polygon_ polygon point r, Ord r) => polygon -> VertexIx polygon
+bottomMost :: (Polygon_ polygon edge point r, Ord r) => polygon -> VertexIx polygon
 bottomMost = fst . first1Of (minimumVertexBy cmp . withIndex)
   where
     cmp p q = comparing (^.yCoord) p q <> comparing (^.xCoord) p q

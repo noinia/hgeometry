@@ -153,7 +153,8 @@ instance Arbitrary (SimplePolygon (Point 2 (RealNumber (p::Nat)))) where
 --------------------------------------------------------------------------------
 
 -- | Shifts the indices of the polygon to the left by n.
-rotateLeft      :: SimplePolygon_ simplePolygon point r => Int -> simplePolygon -> simplePolygon
+rotateLeft      :: SimplePolygon_ simplePolygon () point r
+                => Int -> simplePolygon -> simplePolygon
 rotateLeft n pg = uncheckedFromCCWPoints
                 $ toNonEmptyOf (ccwOuterBoundaryFrom (n `mod` numVertices pg)) pg
 

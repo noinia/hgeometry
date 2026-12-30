@@ -19,8 +19,8 @@ import Data.Default
 --------------------------------------------------------------------------------
 
 -- | Class modelling convex polygons.
-class ( SimplePolygon_ convexPolygon point r
-      ) => ConvexPolygon_ convexPolygon point r where
+class ( SimplePolygon_ convexPolygon edge vertex r
+      ) => ConvexPolygon_ convexPolygon edge vertex r where
 
-instance (ConvexPolygon_ convexPolygon point r, Default extra)
-         => ConvexPolygon_ (convexPolygon :+ extra) point r where
+instance (ConvexPolygon_ convexPolygon edge vertex r, Default extra)
+         => ConvexPolygon_ (convexPolygon :+ extra) edge vertex r where

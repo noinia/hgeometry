@@ -88,7 +88,7 @@ instance HasHoles (SimplePolygonF f point)
 instance ( Point_ point 2 r
          , HasFromFoldable1 f
          , VertexContainer f point
-         ) => Polygon_ (SimplePolygonF f point) point r where
+         ) => Polygon_ (SimplePolygonF f point) () point r where
 
   ccwPredecessorOf u = \pvFv pg -> let n = numVertices pg
                                        p = (pred u) `mod` n
@@ -103,7 +103,7 @@ instance ( Point_ point 2 r
 instance ( Point_ point 2 r
          , VertexContainer f point
          , HasFromFoldable1 f
-         ) => SimplePolygon_ (SimplePolygonF f point) point r where
+         ) => SimplePolygon_ (SimplePolygonF f point) () point r where
   uncheckedFromCCWPoints = MkSimplePolygon . fromFoldable1
 
   fromPoints rawPts = do pts@(_:|_:_:_) <- removeRepeated <$> toNonEmpty' rawPts
@@ -150,12 +150,12 @@ removeRepeated = checkFirst
 
 
 instance ( Show point
-         , SimplePolygon_ (SimplePolygonF f point) point r
+         , SimplePolygon_ (SimplePolygonF f point) edge point r
          ) => Show (SimplePolygonF f point) where
   showsPrec = showsPrecSimplePolygon "SimplePolygon"
 
 instance ( Read point
-         , SimplePolygon_ (SimplePolygonF f point) point r
+         , SimplePolygon_ (SimplePolygonF f point) edge point r
          ) => Read (SimplePolygonF f point) where
   readsPrec = readsPrecSimplePolygon "SimplePolygon"
 
@@ -180,17 +180,17 @@ _testPoly = uncheckedFromCCWPoints $ NonEmpty.fromList [Point2 10 20, origin, Po
 
 --------------------------------------------------------------------------------
 
-instance SimplePolygon_ (SimplePolygonF f point) point r
+instance SimplePolygon_ (SimplePolygonF f point) edge point r
          => HasInPolygon (SimplePolygonF f point) point r
 
-instance ( SimplePolygon_ (SimplePolygonF f point) point r
+instance ( SimplePolygon_ (SimplePolygonF f point) edge point r
          , Num r, Ord r
          ) => HasIntersectionWith (Point 2 r) (SimplePolygonF f point) where
   q `intersects` pg = q `inSimplePolygon` pg /= StrictlyOutside
 
 type instance Intersection (Point 2 r) (SimplePolygonF f point) = Maybe (Point 2 r)
 
-instance ( SimplePolygon_ (SimplePolygonF f point) point r
+instance ( SimplePolygon_ (SimplePolygonF f point) edge point r
          , Num r, Ord r
          ) => IsIntersectableWith (Point 2 r) (SimplePolygonF f point) where
   q `intersect` pg | q `intersects` pg = Just q
@@ -219,7 +219,7 @@ instance ( Point_ point 2 r, Num r, Ord r, VertexContainer f point
 --------------------------------------------------------------------------------
 
 instance ( Num r, Ord r
-         , SimplePolygon_ (SimplePolygonF nonEmpty vertex) vertex r
+         , SimplePolygon_ (SimplePolygonF nonEmpty vertex) edge vertex r
          )
          => LinePV 2 r `HasIntersectionWith` SimplePolygonF nonEmpty vertex where
   l `intersects` poly = case (onSide p l, onSide q l) of

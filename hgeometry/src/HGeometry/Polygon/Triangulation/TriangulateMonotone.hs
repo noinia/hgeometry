@@ -51,8 +51,8 @@ data LR = L | R deriving (Show,Eq)
 -- | Triangulates a polygon of \(n\) vertices
 --
 -- running time: \(O(n \log n)\)
-triangulate    :: forall s yMonotonePolygon point r.
-                  (YMonotonePolygon_ yMonotonePolygon point r, Ord r, Num r
+triangulate    :: forall s yMonotonePolygon point edge r.
+                  (YMonotonePolygon_ yMonotonePolygon edge point r, Ord r, Num r
                   )
                => yMonotonePolygon
                -> CPlaneGraph s point PolygonEdgeType PolygonFaceData
@@ -65,7 +65,7 @@ triangulate pg = constructGraph pg (computeDiagonals pg)
 -- pre: the input polygon is y-monotone and has \(n \geq 3\) vertices
 --
 -- running time: \(O(n)\)
-computeDiagonals    :: (YMonotonePolygon_ yMonotonePolygon point r, Ord r, Num r)
+computeDiagonals    :: (YMonotonePolygon_ yMonotonePolygon edge point r, Ord r, Num r)
                     => yMonotonePolygon -> [Diagonal yMonotonePolygon]
 computeDiagonals pg = case unsnoc vs of
     Just (u:v:vs',w) -> go u v vs' w
@@ -127,7 +127,7 @@ isInside v (u, m) = case ccw (v^.core) (m^.core) (u^.core) of
 -- if there are multiple point with the minimum yCoord we pick the leftmost one.
 --
 -- running time: \(O(n)\)
-splitPolygon    :: (YMonotonePolygon_ yMonotonePolygon point r, Ord r)
+splitPolygon    :: (YMonotonePolygon_ yMonotonePolygon edge point r, Ord r)
                 => yMonotonePolygon
                 -> ( [point :+ (VertexIx yMonotonePolygon, LR)]
                    , [point :+ (VertexIx yMonotonePolygon, LR)]

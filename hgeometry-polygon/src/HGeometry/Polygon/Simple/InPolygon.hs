@@ -57,7 +57,7 @@ class HasInPolygon polygon point r | polygon -> point, point -> r where
   inPolygon :: ( Num r, Ord r, Point_ queryPoint 2 r)
             => queryPoint -> polygon -> PointLocationResultWith (VertexIx polygon) (VertexIx polygon)
   default inPolygon :: ( Num r, Ord r, Point_ point 2 r, Point_ queryPoint 2 r
-                       , SimplePolygon_ polygon point r
+                       , SimplePolygon_ polygon edge point r
                        )
                     => queryPoint -> polygon
                     -> PointLocationResultWith (VertexIx polygon) (VertexIx polygon)
@@ -121,9 +121,9 @@ instance Monoid (AboveCount seg seg) where
 -- OnBoundaryEdge 1
 -- >>> Point2 20 5 `inPolygon` simplePoly
 -- StrictlyOutside
-inSimplePolygon        :: forall queryPoint simplePolygon point r.
+inSimplePolygon        :: forall queryPoint simplePolygon edge point r.
                           ( Num r, Ord r, Point_ point 2 r, Point_ queryPoint 2 r
-                          , SimplePolygon_ simplePolygon point r
+                          , SimplePolygon_ simplePolygon edge point r
                           )
                        => queryPoint -> simplePolygon
                        -> PointLocationResultWith (VertexIx simplePolygon) (VertexIx simplePolygon)
@@ -200,7 +200,7 @@ q `inSimplePolygon` pg = case ifoldMapOf outerBoundaryWithNeighbours countAbove 
 -- | test if the given line segment is contained in the polygon. It is also ok if the
 -- segment lies partially on the boundary
 containedIn :: ( ClosedLineSegment_ lineSegment point
-               , SimplePolygon_ simplePolygon vertex r
+               , SimplePolygon_ simplePolygon edge vertex r
                , Intersection (ClosedLineSegment vertex) lineSegment
                  ~ Maybe (LineSegmentLineSegmentIntersection lineSegment')
                , IsIntersectableWith (ClosedLineSegment vertex) lineSegment

@@ -36,7 +36,7 @@ import           HGeometry.Vector
 --  s.t. the polygon lies completely to the right of the line from q to v.
 --
 -- running time: \(O(\log n)\).
-leftTangent        :: (Ord r, Num r, ConvexPolygon_ convexPolygon point r)
+leftTangent        :: (Ord r, Num r, ConvexPolygon_ convexPolygon edge point r)
                    => convexPolygon -> point -> point
 leftTangent poly q = findMaxWith (tangentCmp q) poly
 
@@ -45,7 +45,7 @@ leftTangent poly q = findMaxWith (tangentCmp q) poly
 --  s.t. the polygon lies completely to the left of the line from q to v.
 --
 -- running time: \(O(\log n)\).
-rightTangent        :: (Ord r, Num r, ConvexPolygon_ convexPolygon point r)
+rightTangent        :: (Ord r, Num r, ConvexPolygon_ convexPolygon edge point r)
                     => convexPolygon -> point -> point
 rightTangent poly q = findMaxWith (flip $ tangentCmp q) poly
 
@@ -70,7 +70,7 @@ tangentCmp o p q = case ccw o p q of
 --
 -- Running time: O(n+m), where n and m are the sizes of the two polygons respectively
 lowerTangent       :: ( Num r, Ord r
-                      , ConvexPolygon_ convexPolygon point r, Point_ point 2 r
+                      , ConvexPolygon_ convexPolygon edge point r, Point_ point 2 r
                       )
                    => convexPolygon
                    -> convexPolygon
@@ -82,7 +82,7 @@ lowerTangent lp rp = ClosedLineSegment l r
     (Vector2 (l :+ _) (r :+ _)) = lowerTangent' lh rh
 
 -- | Index of the rightmost vertex. Returns the topmost such vertex if there are multiple
-rightMostIdx :: (Ord r, ConvexPolygon_ convexPolygon point r, Point_ point 2 r)
+rightMostIdx :: (Ord r, ConvexPolygon_ convexPolygon edge point r, Point_ point 2 r)
              => convexPolygon -> Int
 rightMostIdx = fst . maximum1ByOf (outerBoundary.withIndex) comparePtsXY
 
@@ -91,7 +91,7 @@ comparePtsXY             :: (Ord r, Point_ point 2 r) => (i, point) -> (i,point)
 comparePtsXY (_,p) (_,q) = comparing (^.xCoord) p q <> comparing (^.yCoord) p q
 
 -- | Index of the leftmost vertex, returns the bottommost if there are multiple.
-leftMostIdx :: (Ord r, ConvexPolygon_ convexPolygon point r, Point_ point 2 r)
+leftMostIdx :: (Ord r, ConvexPolygon_ convexPolygon edge point r, Point_ point 2 r)
              => convexPolygon -> Int
 leftMostIdx = fst . minimum1ByOf (outerBoundary.withIndex) comparePtsXY
 
@@ -150,9 +150,9 @@ lowerTangent' l0 r0 = go (toNonEmpty l0) (toNonEmpty r0)
 -- the tangent segment that is returned has its starting point on lp, and its endpoint on rp.
 --
 -- Running time: \( O(n+m) \), where n and m are the sizes of the two polygons respectively
-upperTangent       :: forall convexPolygon point r.
+upperTangent       :: forall convexPolygon point edge r.
                       ( Num r, Ord r
-                      , ConvexPolygon_ convexPolygon point r)
+                      , ConvexPolygon_ convexPolygon edge point r)
                    => convexPolygon
                    -> convexPolygon
                    -> ClosedLineSegment (point :+ VertexIx convexPolygon)

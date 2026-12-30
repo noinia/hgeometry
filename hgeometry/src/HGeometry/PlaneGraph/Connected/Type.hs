@@ -307,7 +307,7 @@ instance (Ord r, Num r) => Ord (E r) where
 -- the interior of the polygon will have faceId 0
 --
 -- running time: \(O(n)\).
-fromSimplePolygon      :: ( SimplePolygon_ simplePolygon vertex r
+fromSimplePolygon      :: ( SimplePolygon_ simplePolygon edge vertex r
                           , EdgeIx simplePolygon ~ Int
                           )
                        => simplePolygon
@@ -321,7 +321,7 @@ fromSimplePolygon poly = fromSimplePolygonWith poly Inside Outside
 -- the interior of the polygon will have faceId 0
 --
 -- running time: \(O(n)\).
-fromSimplePolygonWith                     :: ( SimplePolygon_ simplePolygon vertex r
+fromSimplePolygonWith                     :: ( SimplePolygon_ simplePolygon edge vertex r
                                              , EdgeIx simplePolygon ~ Int
                                              )
                                           => simplePolygon
