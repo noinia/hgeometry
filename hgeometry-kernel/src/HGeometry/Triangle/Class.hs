@@ -64,6 +64,8 @@ class ( Point_   corner (Dimension corner) (NumType corner)
 -- | Types that have 3 corners
 class HasCorners triangle triangle' corner corner' | triangle -> corner
                                                    , triangle' -> corner'
+                                                   , triangle corner' -> triangle'
+                                                   , triangle' corner -> triangle
                                                     where
   -- | Lens to access the corners of the triangle.
   corners :: Lens triangle triangle' (Vector 3 corner) (Vector 3 corner')
@@ -71,6 +73,8 @@ class HasCorners triangle triangle' corner corner' | triangle -> corner
 -- | Types that have 3 sides
 class HasSides triangle triangle' side side' | triangle -> side
                                              , triangle' -> side'
+                                             , triangle side' -> triangle'
+                                             , triangle' side -> triangle
                                              where
   -- | Lens to access the sides of the triangle.
   sides :: Lens triangle triangle' (Vector 3 side) (Vector 3 side')

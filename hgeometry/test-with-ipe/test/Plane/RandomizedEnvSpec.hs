@@ -169,7 +169,7 @@ randomizedSameAsBruteForce = describe "randomized same as brute force" $ do
           domain = mkCCWTriangle (Point2 (-17) 8.66666)
                                  (Point2 (-3.71429) (-16.375))
                                  (Point2 14.5625 11.54545)
-                     & sides @(Triangle () (Point 2 R)) .~ pure Excluded
+                     & sides .~ pure Excluded
       in  \(gen :: StdGen) ->
          -- [] /= [Point3 (-7.29838) (-7.94493) (-176.28186),Point3 (-3.72279) 3.96035 (-49.72319),Point3 (-0.67060) 1.44623 (-14.58138),Point3 (-0.40602) (-0.27312) (-20.16806),Point3 (-0.21516) 0.16165 (-14.56684)]
         verticesOf (Randomized.verticesIn 0 gen domain planes)
@@ -209,7 +209,7 @@ testIpe inFp outFp = do
         (domain' :: Triangle () (Point 2 R) :+ _):_ <- readAllFrom inFp'
         pure (points'&mapped.extra %~ fromMaybe blue . (^.stroke)
              ,domain'^.core
-                & sides @(Triangle () (Point 2 R)) .~ pure Excluded
+                & sides .~ pure Excluded
              )
 
 
@@ -272,7 +272,7 @@ bugDomain :: Triangle InOrExcluded (Point 2 R)
 bugDomain = (mkTriangle (Point2 15 (-24.6))
                         (Point2 24.85714 2.64705)
                         (Point2 (-16.92858) 20.06896)
-             )& sides @(Triangle () (Point 2 R)) .~ Vector3 Included Included Excluded
+             )& sides .~ Vector3 Included Included Excluded
 
 myGen :: StdGen
 myGen = mkStdGen 1070874672

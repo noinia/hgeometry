@@ -105,8 +105,7 @@ boundedDomain =
       mkCCWTriangle (Point2 (negate maxX) (negate maxY))
                     (Point2 (negate maxX) maxY)
                     (Point2 (10 * maxX) 0)
-        & sides @(Triangle () (Point 2 r))
-                .~ pure Excluded
+        & sides .~ pure Excluded
 
   where
     maxX = 100000

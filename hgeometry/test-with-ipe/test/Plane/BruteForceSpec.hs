@@ -628,7 +628,7 @@ testVD = writeIpeFile [osp|vd.ipe|]
   where
     vd =   voronoiDiagramIn domain myPoints
     domain = mkCCWTriangle (Point2 (-200) (-200)) (Point2 500 0) (Point2 0 500)
-                 & sides @(Triangle () (Point 2 R)) .~ pure Excluded
+                 & sides .~ pure Excluded
 
 -- voronoiSpec = describe "Voronoi diagrams again" $ do
 --                 prop "closest pair shares edge" $
@@ -648,7 +648,7 @@ bugI = Point2 0 0 :| [Point2 0 1,Point2 1 2]
 
 bugDomain ::Triangle InOrExcluded (Point 2 R)
 bugDomain = mkCCWTriangle (Point2 7.75 (-4.5)) (Point2 (-8.85715) 9) (Point2 7.4 (-4.42858))
-            & sides @(Triangle () (Point 2 R)) .~ pure Excluded
+            & sides .~ pure Excluded
 
 bugX = voronoiDiagramIn bugDomain bugI
 
@@ -724,8 +724,7 @@ missing = describe "black point does not have a region" $ do
 
     tri :: Triangle InOrExcluded (Point 2 R)
     tri = mkCCWTriangle (Point2 1 1) (Point2 1 (-2)) (Point2 (-2) 1)
-             & sides @(Triangle () (Point 2 R))
-                .~ pure Excluded
+             & sides .~ pure Excluded
 
     sites = NonEmpty.fromList [blackP, whiteP, redP]
     vd    = voronoiDiagramIn tri (toNonEmpty sites)
