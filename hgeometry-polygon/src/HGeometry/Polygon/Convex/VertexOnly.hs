@@ -315,6 +315,9 @@ instance ( VertexContainer f vertex, Point_ vertex 2 r
   pointInteriorTo = pointInteriorTo . getImpl
 
 --------------------------------------------------------------------------------
+---- The remainder of the stuff has custom implementations ----------------
+
+
 
 -- | A HalfPlane and a Convex polygon intersect in a single component, which is a
 -- possiblyDegenerate convex polygon.

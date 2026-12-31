@@ -41,11 +41,13 @@ class ( Polygon_ simplePolygon edge vertex r
   --      - at least 3 vertices, not all colinear
   --      - no repeated vertices
   --      - no self-inttersections
-  uncheckedFromCCWPoints :: Foldable1 f => f vertex -> simplePolygon
+  uncheckedFromCCWPoints :: ( Foldable1 f
+                            , edge ~ ()
+                            ) => f vertex -> simplePolygon
 
-  -- | Constraints that allow us to construct a simple polygon
+  -- | Constraints that allow us to safely construct a simple polygon
   type ConstructableSimplePolygon simplePolygon edge vertex r :: Constraint
-  type ConstructableSimplePolygon simplePolygon edge vertex r = (Eq r, Num r, edge ~ ())
+  type ConstructableSimplePolygon simplePolygon edge vertex r = (Eq r, Num r)
 
   -- | Given the vertices of the polygon, constructs the polygon. This
   -- function will make sure the polygon is a valid simple polygon,
@@ -54,6 +56,7 @@ class ( Polygon_ simplePolygon edge vertex r
   --
   -- In particular, it will drop repeated vertices.
   fromPoints :: ( Foldable f
+                , edge ~ ()
                 , ConstructableSimplePolygon simplePolygon edge vertex r
                 )
              => f vertex -> Maybe simplePolygon

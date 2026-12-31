@@ -15,8 +15,11 @@ module HGeometry.Polygon.Simple.WithEdgeData
   ( SimplePolygon
   , SimplePolygonF
   , _VertexOnlySimplePolygon
+  , fromVertexOnly
+  , VertexOnly.VertexContainer
   ) where
 
+import Control.Monad(void)
 import qualified Data.Functor.Apply as Apply
 import qualified HGeometry.Polygon.Simple.Type as VertexOnly
 import           Control.Lens
@@ -33,9 +36,13 @@ import           Data.Vector.NonEmpty(NonEmptyVector)
 import qualified Data.Foldable as F
 import Data.Bifoldable
 import Data.Bifoldable1
-import HGeometry.Kernel (IsBoxable)
+import HGeometry.Kernel (IsBoxable, HasIntersectionWith(..), HalfSpaceF, HyperPlane_ )
 import Data.Zip
 import Prelude hiding (zip)
+import           Control.DeepSeq (NFData)
+import GHC.Generics(Generic)
+import HGeometry.Polygon.Simple.Class
+
 --------------------------------------------------------------------------------
 
 -- | A simple polygon that stores both vertex and edge data
@@ -44,7 +51,10 @@ data SimplePolygonF f edge vertex =
                                  , _edgeData   :: f edge
                                  }
      -- invariant: the edgeData i stores the data of the edge between vertices i and i+1.
-  deriving (Show)
+  deriving (Show,Generic)
+
+instance (NFData (f edge), NFData (f vertex)) => NFData (SimplePolygonF f edge vertex )
+
 
 type SimplePolygon = SimplePolygonF (Cyclic NonEmptyVector)
 
@@ -85,7 +95,6 @@ instance Traversable f => Traversable (SimplePolygonF f edge) where
 instance Traversable1 f => Traversable1 (SimplePolygonF f edge) where
   traverse1 f (MkSimplePolygonWithEdgeData vs es) =
            (`MkSimplePolygonWithEdgeData` es) <$> traverse1 f vs
-
 
 instance Functor f => Bifunctor (SimplePolygonF f) where
   bimap f g (MkSimplePolygonWithEdgeData vs es) = MkSimplePolygonWithEdgeData (fmap g vs) (fmap f es)
@@ -174,3 +183,31 @@ instance ( ShiftedEq (f (vertex, edge))
   isShiftOf p q = isShiftOf (zipVerticesAndEdges p) (zipVerticesAndEdges q)
     where
       zipVerticesAndEdges (MkSimplePolygonWithEdgeData vs es) = zip vs es
+
+instance ( Point_ vertex 2 r, HasFromFoldable1 f, Functor f
+         , SimplePolygon_             (VertexOnly.SimplePolygonF f vertex) () vertex r
+         , ConstructableSimplePolygon (VertexOnly.SimplePolygonF f vertex) () vertex r
+         , VertexOnly.VertexContainer f vertex, VertexOnly.VertexContainer f edge
+         ) => SimplePolygon_ (SimplePolygonF f edge vertex) edge vertex r where
+  type ConstructableSimplePolygon (SimplePolygonF f edge vertex) edge vertex r =
+    ( Ord r
+    , Num r
+    )
+
+  -- | Additional precondition: the points actually form a convex polygon
+  uncheckedFromCCWPoints = fromVertexOnly . uncheckedFromCCWPoints
+
+  fromPoints = fmap fromVertexOnly . fromPoints
+
+-- | Construct a polygon with edge data from a polygon that only has
+-- | vertex data.
+fromVertexOnly    :: Functor f
+                  => VertexOnly.SimplePolygonF f vertex -> SimplePolygonF f () vertex
+fromVertexOnly pg = let vs = view VertexOnly._SimplePolygonF pg
+                    in MkSimplePolygonWithEdgeData vs (void vs)
+
+
+instance ( HyperPlane_ line 2 r
+         , HasIntersectionWith (HalfSpaceF line) (VertexOnly.SimplePolygonF f point)
+         ) => HasIntersectionWith (HalfSpaceF line) (SimplePolygonF f edge point) where
+  halfPlane `intersects` poly = halfPlane `intersects` (poly^._VertexOnlySimplePolygon)

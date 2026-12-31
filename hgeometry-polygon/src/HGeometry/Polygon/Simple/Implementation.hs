@@ -31,6 +31,7 @@ import           Data.Aeson.Types (Parser)
 import qualified Data.List.NonEmpty as NonEmpty
 import           HGeometry.Polygon.Class
 import           HGeometry.Polygon.Simple.Class
+import           Control.Monad.State
 
 --------------------------------------------------------------------------------
 -- * Polygon_
@@ -59,8 +60,12 @@ toCounterClockwiseOrder   :: (Num r, Eq r, SimplePolygon_ simplePolygon edge ver
                           => simplePolygon -> simplePolygon
 toCounterClockwiseOrder pg
   | isCounterClockwise pg = pg
-  | otherwise             = uncheckedFromCCWPoints . NonEmpty.reverse
-                          . toNonEmptyOf outerBoundary $ pg
+  | otherwise             = flip evalState vs $ pg&outerBoundary %%~ assign'
+  where
+    vs = NonEmpty.reverse . toNonEmptyOf outerBoundary $ pg
+    assign' _ = do x <- gets NonEmpty.head
+                   modify $ NonEmpty.fromList . NonEmpty.tail
+                   pure x
 
 --------------------------------------------------------------------------------
 -- * Show
@@ -83,14 +88,14 @@ showsPrecSimplePolygon name k pg = showParen (k > app_prec) $
 -- * Read
 
 -- | default implementation for readsPrec
-readsPrecSimplePolygon        :: forall simplePolygon vertex edge r.
+readsPrecSimplePolygon        :: forall simplePolygon vertex r.
                                  ( Read vertex
-                                 , SimplePolygon_ simplePolygon edge vertex r
+                                 , SimplePolygon_ simplePolygon () vertex r
                                  )
                               => String -- ^ constructor name
                               -> Int -> ReadS simplePolygon
 readsPrecSimplePolygon name d = readParen (d > app_prec) $ \r ->
-      [ (uncheckedFromCCWPoints @simplePolygon @edge @vertex @r $ NonEmpty.fromList vs, t)
+      [ (uncheckedFromCCWPoints @simplePolygon @() @vertex @r $ NonEmpty.fromList vs, t)
       | (name', s) <- lex r
       , name == name'
       , (vs, t) <- reads s
@@ -102,22 +107,22 @@ readsPrecSimplePolygon name d = readParen (d > app_prec) $ \r ->
 -- * Aeson
 
 toJSONSimplePolgyon    :: ( ToJSON vertex
-                          , SimplePolygon_ simplePolygon edge vertex r
+                          , SimplePolygon_ simplePolygon () vertex r
                           ) => simplePolygon -> Value
 toJSONSimplePolgyon pg = object [ "tag"      Aeson..= ("SimplePolygon" :: String)
                                 , "vertices" Aeson..= (pg^..outerBoundary)
                                 ]
 
 -- instance (FromJSON r, Eq r, Num r, FromJSON p) => FromJSON (Polygon Simple p r) where
-parseJSONSimplePolygon :: forall simplePolygon vertex edge r.
+parseJSONSimplePolygon :: forall simplePolygon vertex r.
                           ( FromJSON vertex
-                          , SimplePolygon_ simplePolygon edge vertex r
+                          , SimplePolygon_ simplePolygon () vertex r
                           ) => Value -> Parser simplePolygon
 parseJSONSimplePolygon = withObject "Polygon" $ \o -> o .: "tag" >>= \case
                            "SimplePolygon" -> pSimple o
                            (_ :: String)   -> fail "Not a SimplePolygon"
   where
-    pSimple o = uncheckedFromCCWPoints @simplePolygon @edge @vertex @r . NonEmpty.fromList
+    pSimple o = uncheckedFromCCWPoints @simplePolygon @() @vertex @r . NonEmpty.fromList
              <$> o .: "vertices"
 
 
