@@ -16,12 +16,8 @@ module HGeometry.Polygon.Convex.Internal
   , fromSimplePolygon
   , _ConvexPolygon
   , _UncheckedConvexPolygon
-  , isStrictlyConvex, isConvex
-  , verifyConvex
-  , maxInDirection
-  , findMaxWith
-  , inConvex
   , HalfPlaneConvexPolygonIntersection
+  , verifyConvex
   ) where
 
 import           Control.DeepSeq (NFData)
@@ -89,7 +85,7 @@ _UncheckedConvexPolygon = iso toSimplePolygon ConvexPolygon
 -- | Prism that can forget that the polygon is convex
 --
 _ConvexPolygon :: forall f point r. (Num r, Ord r, Point_ point 2 r
-                                    , VertexContainer f point
+                                    , VertexContainer f point, HasFromFoldable1 f
                ) => Prism' (SimplePolygonF f point) (ConvexPolygonF f point)
 _ConvexPolygon = prism' toSimplePolygon fromSimplePolygon
 
@@ -143,6 +139,7 @@ instance ( HasOuterBoundary (SimplePolygonF f point)
 instance HasHoles (ConvexPolygonF f point)
 
 instance ( SimplePolygon_ (SimplePolygonF f point) edge point r
+         , HasFromFoldable1 f
          , Point_ point 2 r
          ) => Polygon_ (ConvexPolygonF f point) edge point r where
   extremes u p = (maxInDirection ((-1) *^ u) p, maxInDirection u p)
@@ -151,7 +148,8 @@ instance ( SimplePolygon_ (SimplePolygonF f point) edge point r
 
 
 instance ( SimplePolygon_ (SimplePolygonF f point) edge point r
-         , Point_ point 2 r
+         , HasFromFoldable1 f
+         , Point_ point 2 r, HasFromFoldable1 f
          ) => SimplePolygon_ (ConvexPolygonF f point) edge point r where
   type ConstructableSimplePolygon (ConvexPolygonF f point) edge point r =
     ( VertexContainer f point
@@ -163,13 +161,15 @@ instance ( SimplePolygon_ (SimplePolygonF f point) edge point r
   fromPoints pts = fromPoints pts >>= fromSimplePolygon
 
 instance ( SimplePolygon_ (SimplePolygonF f point) edge point r
-         , Point_ point 2 r
+         , Point_ point 2 r, HasFromFoldable1 f
          ) => ConvexPolygon_ (ConvexPolygonF f point) edge point r where
 
 
 -- | Smart constructor to construct a strictly convex polygon from a
 -- simple polygon.
-fromSimplePolygon :: (Ord r, Num r, Point_ point 2 r, VertexContainer f point)
+fromSimplePolygon :: (Ord r, Num r, Point_ point 2 r, VertexContainer f point
+                     , HasFromFoldable1 f
+                     )
                   => SimplePolygonF f point -> Maybe (ConvexPolygonF f point)
 fromSimplePolygon pg
   | isStrictlyConvex pg = Just (ConvexPolygon pg)
@@ -223,115 +223,15 @@ instance ( Point_ point 2 r, Num r, Ord r, VertexContainer f point
 
 --------------------------------------------------------------------------------
 
-
 -- | Verify that a convex polygon is strictly convex.
 --
 -- running time \( O(n) \)
-verifyConvex :: (Ord r, Num r, Point_ point 2 r, VertexContainer f point)
+verifyConvex :: (Ord r, Num r, Point_ point 2 r, VertexContainer f point, HasFromFoldable1 f)
               => ConvexPolygonF f point -> Bool
 verifyConvex = isStrictlyConvex . toSimplePolygon
 
--- | \( O(n) \) Check if a polygon is strictly convex.
-isStrictlyConvex :: (Ord r, Num r, Point_ point 2 r, VertexContainer f point)
-                 => SimplePolygonF f point -> Bool
-isStrictlyConvex = allOf outerBoundaryWithNeighbours isStrictlyConvexVertex
-  where
-    isStrictlyConvexVertex (v,(u,w)) = ccw u v w == CCW
-
--- | \( O(n) \) Check if a polygon is convex.
-isConvex   :: (Ord r, Num r, Point_ point 2 r, VertexContainer f point)
-           => SimplePolygonF f point -> Bool
-isConvex = allOf outerBoundaryWithNeighbours isConvexVertex
-  where
-    isConvexVertex (v,(u,w)) = ccw u v w /= CW
-
-
 --------------------------------------------------------------------------------
 
--- | Finds the extreme maximum point in the given direction. Based on
--- http://geomalgorithms.com/a14-_extreme_pts.html
---
---
--- pre: The input polygon is strictly convex.
---
--- running time: \(O(\log n)\)
-maxInDirection   :: (Num r, Ord r, ConvexPolygon_ convexPolygon edge point r)
-                 => Vector 2 r -> convexPolygon -> point
-maxInDirection u = findMaxWith (cmpInDirection2 u)
-
--- | Find the maximum vertex in a convex polygon using a binary search.
--- \( O(\log n) \)
-findMaxWith        :: (ConvexPolygon_ convexPolygon edge point r)
-                   => (point -> point -> Ordering)
-                   -> convexPolygon -> point
-findMaxWith cmp pg = pg^.outerBoundaryVertexAt (worker 0 n)
-  where
-    n = numVertices pg
-    a `icmp` b = (pg^.outerBoundaryVertexAt a) `cmp` (pg^.outerBoundaryVertexAt b)
-    worker a b
-      | localMaximum c = c
-      | a+1==b         = b
-      | otherwise      =
-        case  (isUpwards a, isUpwards c, c `icmp` a /= LT) of
-          (True, False, _)      -> worker a c -- A is up, C is down, pick [a,c]
-          (True, True, True)    -> worker c b -- A is up, C is up, C is GTE A, pick [c,b]
-          (True, True, False)   -> worker a c -- A is up, C is LT A, pick [a,c]
-          (False, True, _)      -> worker c b -- A is down, C is up, pick [c,b]
-          (False, False, False) -> worker c b -- A is down, C is down, C is LT A, pick [c,b]
-          (False, _, True)      -> worker a c -- A is down, C is GTE A, pick [a,c]
-      where
-        c = (a+b) `div` 2
-        localMaximum idx = idx `icmp` (c-1) == GT && idx `icmp` (c+1) == GT
-    isUpwards idx = idx `icmp` (idx+1) /= GT
-
-
---------------------------------------------------------------------------------
--- * inConvex
-
--- 1. Check if p is on left edge or right edge.
--- 2. Do binary search:
---       Find the largest n where p is on the right of 0 to n.
--- 3. Check if p is on segment n,n+1
--- 4. Check if p is in triangle 0,n,n+1
-
--- | Check if a point lies inside a convex polygon, on the boundary, or outside of the
---   convex polygon.
---
--- \( O(\log n) \)
-inConvex :: ( ConvexPolygon_ convexPolygon edge point r
-            , Point_ queryPoint 2 r, Num r, Ord r)
-         => queryPoint -> convexPolygon
-         -> PointLocationResultWith (VertexIx convexPolygon) (VertexIx convexPolygon)
-inConvex (view asPoint -> q) poly = case q `onSegment` leftEdge of
-  StrictlyInside        -> OnBoundaryEdge n
-  StrictlyOutside       -> case q `onSegment` rightEdge of
-                             StrictlyInside    -> OnBoundaryEdge 0
-                             StrictlyOutside   -> worker 1 n
-                             OnBoundaryVertex side -> case side of
-                                                        Start -> OnBoundaryVertex 0
-                                                        End   -> OnBoundaryVertex 1
-  OnBoundaryVertex side -> case side of
-                             Start -> OnBoundaryVertex 0
-                             End   -> OnBoundaryVertex n
-  where
-    n         = numVertices poly - 1
-    point0    = point 0
-    leftEdge  = ClosedLineSegment point0 (point n)
-    rightEdge = ClosedLineSegment point0 (point 1)
-    worker a b
-      | a+1 == b                      = case q `onSegment` ClosedLineSegment (point a) (point b) of
-            StrictlyInside        -> OnBoundaryEdge a
-            OnBoundaryVertex side -> OnBoundaryVertex $ case side of
-                                                          Start -> a
-                                                          End   -> b
-            StrictlyOutside
-               | q `intersects` VertexOnly.Triangle point0 (point a) (point b) -> StrictlyInside
-               | otherwise                                                 -> StrictlyOutside
-      | ccw point0 (point c) q == CCW = worker c b
-      | otherwise                     = worker a c
-      where c = (a+b) `div` 2
-
-    point x = poly^.outerBoundaryVertexAt x.asPoint
 
 instance ConvexPolygon_ (ConvexPolygonF f point) edge point r
          => HasInPolygon (ConvexPolygonF f point) point r where
@@ -354,6 +254,7 @@ instance ( HasInPolygon (ConvexPolygonF f point) point r, Num r, Ord r
 
 instance ( Num r, Ord r
          , ConvexPolygon_ (ConvexPolygonF nonEmpty vertex) edge vertex r
+         , HasFromFoldable1 nonEmpty
          )
          => LinePV 2 r `HasIntersectionWith` ConvexPolygonF nonEmpty vertex where
   l `intersects` poly = case (onSide p l, onSide q l) of
@@ -373,6 +274,7 @@ type instance Intersection (LinePV 2 r)
   Maybe (PossiblyDegenerateSegment (Point 2 r) (ClosedLineSegment (Point 2 r)))
 
 instance ( Fractional r, Ord r
+         , HasFromFoldable1 nonEmpty
          , ConvexPolygon_ (ConvexPolygonF nonEmpty vertex) edge vertex r
          )
          => LinePV 2 r `IsIntersectableWith` ConvexPolygonF nonEmpty vertex where
@@ -394,6 +296,7 @@ instance ( Fractional r, Ord r
 
 
 instance ( Fractional r, Ord r
+         , HasFromFoldable1 nonEmpty
          , ConvexPolygon_ (ConvexPolygonF nonEmpty vertex) edge vertex r
          )
           => LinePV 2 r `IsIntersectableWith`

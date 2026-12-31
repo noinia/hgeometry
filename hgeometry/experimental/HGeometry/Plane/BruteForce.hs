@@ -137,7 +137,7 @@ instance (HasLocation v, Point_ v 2 r) => HasLocation (BoundedVertex v r plane) 
     EdgeIntersection (Point2 x y) z _ -> Point3 x y z
   location2 f = \case
     ProperVertex v          -> ProperVertex <$> asPoint f v
-    DomainCorner p h        -> (\p' -> DomainCorner p' h) <$> f p
+    DomainCorner p h        -> (`DomainCorner` h) <$> f p
     EdgeIntersection p h hs -> (\p' -> EdgeIntersection p' h hs) <$> f p
 
 
