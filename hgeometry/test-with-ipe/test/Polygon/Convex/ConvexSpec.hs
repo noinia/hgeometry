@@ -92,8 +92,8 @@ toSpec (TestCase poly) = do
 --------------------------------------------------------------------------------
 
 -- | Center the given polygon at the origin. I.e. places the centroid at the origin.
-centerAtOrigin    :: forall polygon point r.
-                     ( SimplePolygon_ polygon  point r
+centerAtOrigin    :: forall polygon edge point r.
+                     ( SimplePolygon_ polygon edge point r
                      , Fractional r
                      , IsTransformable polygon
                      ) => polygon -> polygon
@@ -146,8 +146,8 @@ instance (ShiftedEq b, Eq (ElemCyclic b)) => Eq (F a b) where
   (F _ b1) == (F _ b2) = b1 `isShiftOf` b2
 
 naiveMinkowski     :: ( Ord r, Num r
-                      , ConvexPolygon_ convexPolygon  point r
-                      , ConvexPolygon_ convexPolygon' point' r
+                      , ConvexPolygon_ convexPolygon  edge  point r
+                      , ConvexPolygon_ convexPolygon' edge' point' r
                       )
                    => convexPolygon -> convexPolygon'
                    -> ConvexPolygon (point :+ point')
@@ -172,7 +172,8 @@ mergeTest inFP = describe "Merging disjoint convex polygons" $ do
       [pg1,pg2] -> let (out,_,_) = Merge.merge pg1 (pg2 :: ConvexPolygon (Point 2 R) :+ _) in
                    goldenWith [osp|data/test-with-ipe/Polygon/Convex|]
                               (ipeContentGolden { name = inFP <> [osp|.out|]})
-                                [ iO $ defIO out & fill ?~ lightgreen
+                                [ iO $ defIO (out :: ConvexPolygon (Point 2 R))
+                                          & fill ?~ lightgreen
                                 , iO' pg1
                                 , iO' pg2
                                 ]

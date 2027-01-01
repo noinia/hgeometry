@@ -17,7 +17,8 @@ module Test.Util
 import           Control.Lens
 import qualified Data.List as List
 import Data.Map.Monoidal qualified as MonoidalMap
--- import qualified Data.Set as Set
+import qualified Data.List.NonEmpty as NonEmpty
+import Data.List.NonEmpty(NonEmpty(..))
 import           HGeometry.Ext
 import           HGeometry.Point
 import           HGeometry.Vector
@@ -26,7 +27,7 @@ import           HGeometry.Box
 import           HGeometry.Polygon.Simple.PossiblyDegenerate
 import           HGeometry.HalfSpace
 import           HGeometry.Intersection
-import           HGeometry.Triangle
+import           HGeometry.Triangle.VertexOnly
 import           GHC.Generics (Generic)
 import           Ipe.Color
 import           Test.QuickCheck
@@ -222,6 +223,19 @@ withIpeSelection g = counterexample (maybe err show $ toIpeSelectionXML g)
 -- | An input with at least three distinct values
 newtype Input3 plane = Input3 (NESet.NESet plane)
                           deriving (Show,Eq)
+                          deriving newtype (Foldable)
+
+
+-- instance Arbitrary1 NESet.NESet where
+--   liftArbitrary arb =
+
+
+-- NESet.fromList . NonEmpty.fromList <$> listOf1 arb
+
+
+
+--   liftShrink shr xs = [ NonEmpty.fromList xs' | xs' <- liftShrink shr (NonEmpty.toList xs), not (null xs') ]
+
 
 instance (Arbitrary plane, Ord plane) => Arbitrary (Input3 plane) where
   arbitrary = do s  <- arbitrary
@@ -243,11 +257,9 @@ instance (Arbitrary plane, Ord plane) => Arbitrary (Input3 plane) where
 
 -- | Assign distinct colors in some reasonable manner
 assignColors :: NESet.NESet (Point 2 r) -> NESet.NESet (Point 2 r :+ IpeColor r)
-assignColors = snd . mapAccumLStrictlyMonotonic f (cycle basicNamedColors)
+assignColors = snd . mapAccumLStrictlyMonotonic f (NonEmpty.cycle basicNamedColors)
   where
-    f cs p = case cs of
-      (c:colors') -> (colors', p :+ c)
-      _           -> error "absurd"
+    f (c:|colors') p = (NonEmpty.fromList colors', p :+ c)
 
 -- | mapAccumL; assuming the function is stritly monotonic; thus producing no duplicates.
 mapAccumLStrictlyMonotonic      :: (s -> a -> (s, b)) -> s -> NESet.NESet a -> (s, NESet.NESet b)
@@ -269,8 +281,8 @@ instance Arbitrary PointInTriangle where
 
 -- | Given a triangle and a vector of coefficients, use it to produce a point inside
 -- the triangle
-barrycentric :: Triangle (Point 2 R) -> Vector 3 R -> Point 2 R
-barrycentric (Triangle (Point a) (Point b) (Point c)) (normalize -> Vector3 x y z) =
+barrycentric :: Triangle_ triangle side (Point 2 R) => triangle -> Vector 3 R -> Point 2 R
+barrycentric (Triangle_ (Point a) (Point b) (Point c)) (normalize -> Vector3 x y z) =
     Point $ (x *^ a) ^+^ (y *^ b) ^+^ (z *^ c)
 
 -- | Normalize the vector w.r.t the sum of the coefficients.
@@ -317,7 +329,7 @@ instance ( IsDrawable (Ipe r) a
          , IsDrawable (Ipe r) b
          , IsDrawable (Ipe r) c
          , IsDrawable (Ipe r) d
-         , NumType a ~ r, NumType b ~ r, NumType c ~ r, NumType c ~ r
+         , NumType a ~ r, NumType b ~ r, NumType c ~ r, NumType d ~ r
          , HasCommonAttributes (AttrOf (Ipe r) a) r Maybe
          , HasCommonAttributes (AttrOf (Ipe r) b) r Maybe
          , HasCommonAttributes (AttrOf (Ipe r) c) r Maybe
@@ -330,6 +342,28 @@ instance ( IsDrawable (Ipe r) a
       , draw @(Ipe r) [ commonAttributes %~ apply ats ] c
       , draw @(Ipe r) [ commonAttributes %~ apply ats ] d
       ]
+
+instance ( IsDrawable (Ipe r) a
+         , IsDrawable (Ipe r) b
+         , IsDrawable (Ipe r) c
+         , IsDrawable (Ipe r) d
+         , IsDrawable (Ipe r) e
+         , NumType a ~ r, NumType b ~ r, NumType c ~ r, NumType d ~ r, NumType e ~ r
+         , HasCommonAttributes (AttrOf (Ipe r) a) r Maybe
+         , HasCommonAttributes (AttrOf (Ipe r) b) r Maybe
+         , HasCommonAttributes (AttrOf (Ipe r) c) r Maybe
+         , HasCommonAttributes (AttrOf (Ipe r) d) r Maybe
+         , HasCommonAttributes (AttrOf (Ipe r) e) r Maybe
+         ) => IsDrawable (Ipe r) (a,b,c,d,e) where
+  type AttrOf (Ipe r) (a,b,c,d,e) = CommonAttributes r Maybe
+  draw ats (a,b,c,d,e) = mconcat
+      [ draw @(Ipe r) [ commonAttributes %~ apply ats ] a
+      , draw @(Ipe r) [ commonAttributes %~ apply ats ] b
+      , draw @(Ipe r) [ commonAttributes %~ apply ats ] c
+      , draw @(Ipe r) [ commonAttributes %~ apply ats ] d
+      , draw @(Ipe r) [ commonAttributes %~ apply ats ] e
+      ]
+
 
 instance IsDrawable backend g => IsDrawable backend (NESet.NESet g) where
   type AttrOf backend (NESet.NESet g) = AttrOf backend g

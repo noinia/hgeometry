@@ -16,8 +16,8 @@ import Data.List qualified as List
 import Data.List.NonEmpty (NonEmpty(..))
 import Data.List.NonEmpty qualified as NonEmpty
 import Test.Tasty.Bench
-import Plane.BruteForce
-import Plane.Sample
+import HGeometry.Plane.BruteForce
+import HGeometry.Plane.Sample
 import HGeometry.Plane.LowerEnvelope.Connected.BruteForce qualified as Original
 import HGeometry.ByIndex
 import R
@@ -65,6 +65,6 @@ main = do
         ]
     , bgroup "Computin vertices bench"
         [ bench "old brute force" $ nf Original.computeVertexForm planes
-        , bench "new bruteForce"  $ nf bruteForceVertices (Sample (toList planes) n [] n)
+        , bench "new bruteForce"  $ nf bruteForceVertices (Sample (toList planes) n mempty n)
         ]
     ]

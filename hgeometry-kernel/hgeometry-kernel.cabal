@@ -54,6 +54,8 @@ common all-setup
       , data-default              >= 0.8           && < 1
       , semialign                 >= 1.3           && < 1.4
       , distributive              >= 0.6.3         && < 0.7
+      , finitary                  >= 2.2.1.0       && < 2.3
+
 
     default-language: GHC2024
 
@@ -162,6 +164,7 @@ library
 
         HGeometry.Triangle
         HGeometry.Triangle.Class
+        HGeometry.Triangle.VertexOnly
 
         HGeometry.Ball
         HGeometry.Ball.Class
@@ -220,6 +223,8 @@ test-suite hspec
   build-tool-depends: hspec-discover:hspec-discover
   type:             exitcode-stdio-1.0
   main-is:          Main.hs
+  build-depends:
+      hgeometry-vector:numtypes
   other-modules:
       Spec
       Point2Spec
@@ -233,10 +238,14 @@ test-suite hspec
       HGeometry.HyperPlaneSpec
       HGeometry.IntervalSpec
       HGeometry.TriangleSpec
+      HGeometry.TriangleSpec
+      HGeometry.ConeSpec
 
   hs-source-dirs: test
   build-depends:
       hgeometry-kernel:quickcheck
+  mixins:
+      hgeometry-vector:numtypes (Rational as R)
 
 test-suite doctest
     import:           all-setup, doctest

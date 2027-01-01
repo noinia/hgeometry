@@ -9,13 +9,11 @@ import           Control.Lens hiding (below)
 import qualified Data.Foldable as F
 import           Data.List.NonEmpty (NonEmpty(..))
 import qualified Data.List.NonEmpty as NonEmpty
-import           Data.Maybe (fromMaybe)
 import qualified Data.Sequence as Seq
 import           Golden
 import           HGeometry.Box
 import           HGeometry.HalfPlane.CommonIntersection
 import           HGeometry.HalfSpace
-import           HGeometry.HyperPlane.Class
 import           HGeometry.Instances ()
 import           HGeometry.Intersection
 import           HGeometry.Line
@@ -24,9 +22,7 @@ import           HGeometry.PolyLine
 import           HGeometry.LineSegment
 import           R
 import           HGeometry.Point
-import           HGeometry.Polygon.Simple
 import           HGeometry.Sequence.Alternating
-import           HGeometry.Transformation
 import           Ipe
 import           Ipe.Color
 import           System.OsPath
@@ -136,8 +132,13 @@ testClip :: ( NonEmpty (HalfPlane R)
             , Chain Seq R (LineEQ R :+ HalfPlane R))
 testClip = (uppers, lowers, clipUpperByLower myUpper myLower, answer)
   where
-    These myUpper myLower = boundaries' $ These uppers lowers
-    These answer _ = boundaries' $ These answer' lowers
+    (myUpper, myLower) = case boundaries' $ These uppers lowers of
+                              These u l -> (u,l)
+                              _         -> error "testclip: error"
+    answer = case boundaries' $ These answer' lowers of
+               These a _ -> a
+               _         -> error "testClip: answer"
+
     uppers = NonEmpty.fromList
               [ below $ LineEQ 5 (-20)
               , below $ LineEQ 1    1

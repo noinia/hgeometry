@@ -1,6 +1,8 @@
 {-# LANGUAGE QuasiQuotes #-}
 {-# LANGUAGE UndecidableInstances #-}
 {-# LANGUAGE OverloadedStrings #-}
+{-# OPTIONS_GHC -Wno-name-shadowing #-}
+{-# OPTIONS_GHC -Wno-unused-matches #-}
 {- HLINT ignore "Use <=<" -}
 {- HLINT ignore "Use ++" -}
 module HalfPlane.IntersectSpec
@@ -12,34 +14,26 @@ module HalfPlane.IntersectSpec
 import           Data.Foldable
 import qualified VectorBuilder.Builder as Builder
 import qualified VectorBuilder.Vector as Builder
-import qualified Data.Text as Text
 import           HGeometry.HalfPlane.CommonIntersection.Chain
 import           HGeometry.HalfPlane.CommonIntersection (CommonIntersection(..))
 import           HGeometry.HalfSpace
-import           HGeometry.Cyclic
 import           HGeometry.HyperPlane.Class
-import           HGeometry.Unbounded
-import qualified Data.Sequence as Seq
 import           Data.Sequence (Seq)
 import           HGeometry.Point
-import           HGeometry.Point.Either
 import           HGeometry.Line
 import           HGeometry.Kernel
 import           Control.Lens hiding (below)
 import           HGeometry.Sequence.Alternating
-import           Data.Coerce
 import           Data.Foldable1
 import           Data.Ord (Down (..))
 import           HGeometry.Foldable.Sort (sortOnCheap)
 import           Data.List.NonEmpty (NonEmpty(..))
 import qualified Data.Vector.NonEmpty as NonEmptyVector
 import           Data.Vector.NonEmpty (NonEmptyVector)
-import qualified Data.Vector as Vector
 import           Ipe
 import           Ipe.Color
 import           HGeometry.HalfLine
 import           HGeometry.Ext
-import           Witherable (mapMaybe)
 import           System.OsPath
 import qualified Data.List.NonEmpty as NonEmpty
 import           R
@@ -51,8 +45,7 @@ import           HGeometry.Cone
 import           Test.Hspec
 import           HGeometry.Cone.Intersection
 import           Test.Hspec.QuickCheck
-import           Test.QuickCheck (counterexample, (===), suchThat, discard, Arbitrary(..))
-import           HGeometry.Slab (Slab(..))
+import           Test.QuickCheck (discard)
 import           HGeometry.Ipe.Instances ()
 import           Debug.Trace
 
@@ -67,7 +60,7 @@ allPoints' = \case
   IpeTextLabel _ -> []
   IpeMiniPage _  -> []
   IpeUse _       -> []
-  IpePath path   -> foldOf (core.to allPointsPath) path
+  IpePath path'  -> foldOf (core.to allPointsPath) path'
 
 allPointsPath :: Path r -> [Point 2 r]
 allPointsPath = foldOf (pathSegments.folded.to allPoints'')
@@ -158,25 +151,6 @@ outPath = getDataFileName [osp|test-with-ipe/golden/HalfPlane/intersection.out.i
 
 
 
-
-
-debug = let h1 = HalfSpace Negative (LinePV (Point2 0 3) (Vector2 0 (-2.33334)))
-            h2 = HalfSpace Positive (LinePV (Point2 0 (-1.33334)) (Vector2 2.33333 0.33333))
-              -- HalfSpace Negative (LinePV (Point2 64 240) (Vector2 160 (-16)))
-            -- h2 = HalfSpace Negative (LinePV (Point2 192 272) (Vector2 48 (-128)))
-        in h1 `intersect` h2
-
-
-myCone2 :: Intersection (HalfSpaceF (LineEQ R)) (HalfSpaceF (LineEQ R))
-myCone2 = let hRight = above (LineEQ 0 100) :: HalfSpaceF (LineEQ R)
-              hLeft  = below (LineEQ 1 0)   :: HalfSpaceF (LineEQ R)
-          in hLeft `intersect` hRight
-
-myCone = Cone (Point2 100 100) (Vector2 1 1 :+ ()) (Vector2 1 0 :+ ())
-
-
-
-
 testMain = do halfPlanes'' <- fmap toHalfPlane <$> (readAllFrom =<< inFile)
               let halfPlanes' = take 4 halfPlanes''
               -- let halfPlanes' :: [HalfPlane R]
@@ -241,9 +215,7 @@ myMain = do halfPlanes' <- fmap toHalfPlane <$> (readAllFrom =<< inFile)
 
 data State r halfPlane = OneChain (Chain Seq r halfPlane)
                        | TwoChains (Chain Seq r halfPlane) (Chain Seq r halfPlane)
-                       deriving (Show)
-
-timChains pref suf = (pref,suf) -- FIXME!!
+                       deriving (Show) -- FIXME!!
 
 -- | Given two chains;  try to join them in a combined convex chain
 --
@@ -253,7 +225,7 @@ joinChains          :: Chain Seq r halfPlane
                     -> Chain Seq r halfPlane
                     -- ^ The prefix of the chain; given from left to right
                     -> Maybe (CommonIntersection halfPlane r)
-joinChains suf pref = Just $ UnboundedRegion pref -- FIXME!!!
+joinChains _suf pref = Just $ UnboundedRegion pref -- FIXME!!!
 
 -- data PossiblyDegenIntersection halfPlane = Subline halfPlane halfPlane
 --                                          | Slab' halfPlane halfPlane
@@ -394,12 +366,6 @@ commonIntersection = (toCommonIntersection =<<)
                   | otherwise               -> traceShowWith ("twoChains",isCCWTurn' u v h,) $
                     TwoChains chain (singleton h)
           where
-            h' = chain^.leftMost
-            p = pointInteriorTo t
-
-            slabOrNothing | p `intersects` h' = Just undefined -- slab
-                          | otherwise         = Nothing
-
             subLine = undefined
 
             -- test if we make a left turn at a when going from h' to h
@@ -429,7 +395,7 @@ commonIntersection = (toCommonIntersection =<<)
 --   Leftward x         ->
 
 -- | Helper data type
-data Helper a b = Helper { previous   :: !b
+data Helper a b = Helper { _previous  :: !b
                          , getBuilder :: Builder.Builder a
                          }
 
@@ -634,12 +600,6 @@ halfPlaneType h = case h^.boundingHyperPlane.to asLine of
 --   mkIpeObject $ () :+ moncat ats
 
 --                 ]
-
-below :: LineEQ r -> HalfSpaceF (LineEQ r)
-below = HalfSpace Negative
-
-above :: LineEQ r -> HalfSpaceF (LineEQ r)
-above = HalfSpace Positive
 
 
 

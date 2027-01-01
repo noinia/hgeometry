@@ -8,7 +8,10 @@ import           Data.List.NonEmpty (NonEmpty(..))
 import qualified Data.List.NonEmpty as NonEmpty
 import           Golden
 import           HGeometry.Ext
-import           HGeometry.Kernel
+import           HGeometry.Point
+import           HGeometry.Vector
+import           HGeometry.Intersection
+import           HGeometry.Triangle.VertexOnly
 import           R
 import           HGeometry.Polygon.Convex.Unbounded
 import           HGeometry.Polygon.Simple.PossiblyDegenerate

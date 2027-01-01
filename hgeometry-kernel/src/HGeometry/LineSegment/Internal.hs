@@ -19,9 +19,6 @@ module HGeometry.LineSegment.Internal
   , spanIn
   , EndPoint_(..)
   , asALineSegment
-
-  , StartEnd(..)
-
   , inPerpendicularSlab
   ) where
 
@@ -32,6 +29,8 @@ import Data.Kind (Type)
 import HGeometry.Box.Boxable
 import HGeometry.Intersection
 import HGeometry.Interval
+import Data.Void
+import HGeometry.Boundary
 import HGeometry.Line.Class
 import HGeometry.Line.PointAndVector
 import HGeometry.LineSegment.Class
@@ -276,7 +275,7 @@ instance ( HasOnSegment (LineSegment endPoint point) d
          ) => Point d r `HasIntersectionWith` LineSegment endPoint point where
   -- >>> test `intersects` testseg
   -- True
-  intersects = onSegment
+  intersects q s = onSegment q s /= StrictlyOutside
 
 instance {-# OVERLAPPING #-}
          ( HasOnSegment (LineSegment endPoint point) 2
@@ -286,15 +285,23 @@ instance {-# OVERLAPPING #-}
          ) => Point 2 r `HasIntersectionWith` LineSegment endPoint point where
   -- >>> test `intersects` testseg
   -- True
-  intersects = onSegment2
+  intersects q s = onSegment2 q s /= StrictlyOutside
 
 -- | Implementation of OnSegment for 2 dimensional segments that only uses Ord and Num r
 -- constraints.
 --
 onSegment2                          :: ( Point_ point 2 r, Point_ point' 2 r, Ord r, Num r
                                        , LineSegment_ lineSegment point')
-                                    => point -> lineSegment -> Bool
-onSegment2 q seg@(LineSegment_ s t) = inPerpendicularSlab q seg && onLine q supLine
+                                    => point -> lineSegment
+                                    -> PointLocationResultWith Void StartOrEnd
+onSegment2 q seg@(LineSegment_ s t) = case inPerpendicularSlab q seg of
+    StrictlyOutside      -> StrictlyOutside
+    StrictlyInside
+      | onLine q supLine -> StrictlyInside
+      | otherwise        -> StrictlyOutside
+    OnBoundaryEdge side
+      | onLine q supLine -> OnBoundaryVertex side
+      | otherwise        -> StrictlyOutside
   where
     supLine = LinePV (s^.asPoint) (t .-. s)
   -- note: we test whether we are in the slab first; since that involves less precision
@@ -305,20 +312,37 @@ onSegment2 q seg@(LineSegment_ s t) = inPerpendicularSlab q seg && onLine q supL
 inPerpendicularSlab                          :: ( Point_ point 2 r, Point_ point' 2 r, Ord r, Num r
                                                 , LineSegment_ lineSegment point'
                                                 )
-                                             => point -> lineSegment -> Bool
-inPerpendicularSlab q seg@(LineSegment_ s t) =
-       shouldBe (seg^.startPoint.to endPointType) (onSide q l) LeftSide
-    && shouldBe (seg^.endPoint.to endPointType)   (onSide q r) RightSide
+                                             => point -> lineSegment
+                                             -> PointLocationResultWith StartOrEnd Void
+inPerpendicularSlab q seg@(LineSegment_ s t) = case onSide q l of
+    RightSide -> StrictlyOutside
+    LeftSide  -> maybeInterior
+    OnLine    -> case seg^.startPoint.to endPointType of
+                   Closed -> case maybeInterior of
+                               StrictlyOutside  -> StrictlyOutside
+                               StrictlyInside   -> OnBoundaryEdge Start
+                               OnBoundaryEdge _ -> OnBoundaryEdge Start
+                               -- if the segment is zero length and we are both on
+                               -- the start and on the edge, then I guess we report
+                               -- that we are on the start of the segment.
+                   Open   -> StrictlyOutside
+    -- We test the OnLine case last on purpose, as this requires higher precision.
   where
+    -- if we already know we are not on the wrong side w.r.t the starting point:
+    maybeInterior = case onSide q r of
+      LeftSide  -> StrictlyOutside
+      RightSide -> StrictlyInside
+      OnLine    -> case seg^.endPoint.to endPointType of
+                     Closed -> OnBoundaryEdge End
+                     Open   -> StrictlyOutside
+
     supLine = LinePV (s^.asPoint) (t .-. s)
     l = perpendicularTo supLine
     r = perpendicularTo $ LinePV (t^.asPoint) (t .-. s)
 
-    -- shouldBe t a side is essentially a == side, but in case the type is open
-    -- we alos allow to be on the line.
-    shouldBe et a side = case et of
-      Open   -> a == side
-      Closed -> a == side || a == OnLine
+
+
+
 
 
 
@@ -347,32 +371,46 @@ onSegmentDWith                           :: ( Point_ point d r
                                             , LineSegment_ lineSegment point'
                                             , Fractional r, Eq r
                                             )
-                                         => (r -> Bool)
-                                         -> point -> lineSegment -> Bool
-onSegmentDWith f (view asPoint -> q) seg = maybe False f mLambda
+                                         => (r -> PointLocationResultWith Void startOrEnd)
+                                         -> point -> lineSegment
+                                         -> PointLocationResultWith Void startOrEnd
+onSegmentDWith f (view asPoint -> q) seg = maybe StrictlyOutside f mLambda
   where
     mLambda = (q .-. (seg^.start.asPoint)) `scalarMultiple` ((seg^.end) .-. (seg^.start))
 
 onClosedSegmentD :: ( Point_ point d r, Point_ point' d r, Fractional r, Ord r
                     , ClosedLineSegment_ lineSegment point'
-                    ) => point -> lineSegment -> Bool
-onClosedSegmentD = onSegmentDWith $ \lambda -> 0 <= lambda && lambda <= 1
+                    ) => point -> lineSegment -> PointLocationResultWith Void StartOrEnd
+onClosedSegmentD = onSegmentDWith $ \lambda -> case 0 `compare` lambda of
+    GT -> StrictlyOutside
+    LT -> case lambda `compare` 1 of
+      LT -> StrictlyInside
+      GT -> StrictlyOutside
+      EQ -> OnBoundaryVertex End
+    EQ -> OnBoundaryVertex Start
 
 onOpenSegmentD :: ( Point_ point d r, Point_ point' d r, Fractional r, Ord r
                   , OpenLineSegment_ lineSegment point'
-                  ) => point -> lineSegment -> Bool
-onOpenSegmentD = onSegmentDWith $ \lambda -> 0 < lambda && lambda < 1
+                  ) => point -> lineSegment -> PointLocationResultWith Void StartOrEnd
+onOpenSegmentD = onSegmentDWith $ \lambda -> if 0 < lambda && lambda < 1
+                                             then StrictlyInside else StrictlyOutside
 
 onSegmentD      :: ( Point_ point d r, Point_ point' d r, Fractional r, Ord r
-                   ) => point -> LineSegment AnEndPoint point' -> Bool
+                   ) => point -> LineSegment AnEndPoint point'
+                  -> PointLocationResultWith Void StartOrEnd
 onSegmentD q seg = onSegmentDWith f q seg
   where
-    f lambda = compare' (seg^.startPoint.to endPointType) 0      lambda
-            && compare' (seg^.endPoint.to endPointType)   lambda 1
-    compare' = \case
-      Open   -> (<)
-      Closed -> (<=)
-
+    f lambda = case 0 `compare` lambda of
+                 GT -> StrictlyOutside
+                 LT -> case lambda `compare` 1 of
+                   LT -> StrictlyInside
+                   GT -> StrictlyOutside
+                   EQ -> case seg^.endPoint.to endPointType of
+                           Closed -> OnBoundaryVertex End
+                           Open   -> StrictlyOutside
+                 EQ -> case seg^.startPoint.to endPointType of
+                         Closed -> OnBoundaryVertex Start
+                         Open   -> StrictlyOutside
 
 instance ( Point_ point d r
          , IxValue (endPoint point) ~ point
@@ -382,16 +420,10 @@ instance ( Point_ point d r
   transformBy t s = s&start %~ transformBy t
                      &end   %~ transformBy t
 
-
-
--- | Data type modelling the index type for Line Segments
-data StartEnd = Start | End
-  deriving (Show,Eq,Ord)
-
 instance ( IxValue (endPoint vertex) ~ vertex, EndPoint_ (endPoint vertex)
          ) => HasVertices' (LineSegment endPoint vertex) where
   type Vertex   (LineSegment endPoint vertex) = vertex
-  type VertexIx (LineSegment endPoint vertex) = StartEnd
+  type VertexIx (LineSegment endPoint vertex) = StartOrEnd
   vertexAt = \case
     Start -> \paFa -> start (indexed paFa Start)
     End   -> \paFa -> end   (indexed paFa End)

@@ -15,7 +15,6 @@ import           Data.List.NonEmpty (NonEmpty(..))
 import           Data.Default
 import           Control.Lens
 import           Ipe
-import           Ipe.Draw
 import           HGeometry.Vector
 import           GHC.Generics (Generic)
 import           HGeometry.Box
@@ -25,13 +24,11 @@ import           HGeometry.Transformation
 import           HGeometry.Polygon
 import           HGeometry.PolyLine
 import           HGeometry.Polygon.WithHoles
-import           HGeometry.Vector
 import           HGeometry.Matrix
 import           HGeometry.BezierSpline
 import           HGeometry.LineSegment
 import           HGeometry.Number.Radical
 import           HGeometry.Foldable.Util
-import           Ipe
 import           Ipe.Draw
 import           Hachuring
 import           System.Random
@@ -92,7 +89,7 @@ makeLenses ''HandyConfig
 
 instance Fractional r => Default (HandyConfig r) where
   def = HandyConfig { _roughness                = 5
-                    , _bowing                   = (1/200)
+                    , _bowing                   = 1/200
                     , _hachureVector            = Vector2 5 (-5)
                     , _hachurePerturbationLimit = Just 1
                     , _hachureWeight            = IpePen (Valued 2)
@@ -387,7 +384,7 @@ kgon k delta d = let Point2 x y = (d^.center.asPoint)&coordinates %~ realToFrac
                                                     (y + r * sin (delta + (i*2*pi / k')))
                                             , if i <= k'+2 then Just (i+1) else Nothing
                                             )
-                                     ) (fromIntegral 0)
+                                     ) 0
 
 
 -- | Given a positive radius r, generates a vector uniformly at random

@@ -114,10 +114,10 @@ spec = describe "triangulate World" $ do
 
 
 
-isTriangle'    :: SimplePolygon_ simplePolygon point r => simplePolygon  -> Bool
+isTriangle'    :: SimplePolygon_ simplePolygon edge point r => simplePolygon  -> Bool
 isTriangle' pg = numVertices pg == 3
 
-isCounterClockwise :: (Num r, Eq r, SimplePolygon_ simplePolygon point r)
+isCounterClockwise :: (Num r, Eq r, SimplePolygon_ simplePolygon edge point r)
                    => simplePolygon -> Bool
 isCounterClockwise = (\x -> x == abs x) . signedArea2X
 

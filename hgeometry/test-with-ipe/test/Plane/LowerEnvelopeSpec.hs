@@ -39,7 +39,7 @@ import qualified HGeometry.Plane.LowerEnvelope.Connected.BruteForce as BruteForc
 import qualified HGeometry.Plane.LowerEnvelope.Connected.Randomized as Randomized
 import           HGeometry.Point
 import           HGeometry.Point.Either
-import           HGeometry.Triangle
+import           HGeometry.Triangle.VertexOnly
 import           HGeometry.Polygon.Convex
 import           HGeometry.Polygon.Convex.Unbounded
 import           HGeometry.Polygon.Simple.PossiblyDegenerate
@@ -115,7 +115,7 @@ instance ( Point_ point 2 r, Fractional r, Ord r, Ord point
          )
          => HasDefaultIpeOut (VoronoiDiagram' vertex point) where
   type DefaultIpeOut (VoronoiDiagram' vertex point) = Group
-  defIO = ipeGroup . zipWith render (cycle $ drop 3 basicNamedColors)
+  defIO = ipeGroup . zipWith render (cycle $ NonEmpty.drop 3 basicNamedColors)
         . toList . NEMap.assocs . VD.asMap
     where
       render color (site, voronoiRegion) = iO' $ ipeGroup
@@ -245,7 +245,7 @@ withConflictListTest planes (Positive r) = iall correctConflictLists $
   where
     (rNet, remaining) = Randomized.takeSample r planes
     below     :: Point_ point 3 R => point -> MyPlane -> Bool
-    below v h = verticalSideTest v h == GT
+    below v h = verticalSideTest v h == PointAboveHyperPlane
     correctConflictLists v (_,conflicts) = conflicts == NESet.filter (below v) planes
 
 
@@ -292,7 +292,7 @@ withExtraConflictListTest r planes tri =
 
 
     below                   :: Point_ point 2 R => point -> R -> MyPlane -> Bool
-    below (Point2_ x y) z h = verticalSideTest (Point3 x y z) h == GT
+    below (Point2_ x y) z h = verticalSideTest (Point3 x y z) h == PointAboveHyperPlane
 
 
 -- | Build voronoi diagrams on the input points
@@ -659,7 +659,7 @@ debug = do let hs :: NonEmpty (Plane R)
 
 
 -- buggySideTest = it "buggy sideTest" $
---                   verticalSideTest v h `shouldBe` GT
+--                   verticalSideTest v h `shouldBe` PointAboveHyperPlane
 --   where
 --     v :: Point 3 R
 --     v  = Point3 4.18748 7.16404 (-43.98427)
@@ -684,7 +684,7 @@ renderToIpe fp mkEnv hs = case connectedLowerEnvelopeWith mkEnv hs of
                  pure env
     where
       out :: [IpeObject R]
-      out = zipWith render (cycle $ drop 3 basicNamedColors)
+      out = zipWith render (cycle $ NonEmpty.drop 3 basicNamedColors)
           . toList . NEMap.assocs . HGeometry.Plane.LowerEnvelope.asMap $ env
 
       -- render :: IpeColor R -> (Point 3 R, Definers plane) -> IpeObject R

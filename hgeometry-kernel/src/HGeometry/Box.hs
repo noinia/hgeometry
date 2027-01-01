@@ -222,14 +222,16 @@ instance ( Fractional r, Ord r
 -- | Figure out where a query point is with respect to a rectangle
 inBox          :: ( Point_ point 2 r, Point_ queryPoint 2 r, Rectangle_ rectangle point
                   , Ord r, Num r
-                  ) => queryPoint -> rectangle -> PointLocationResultWith CardinalDirection
+                  )
+               => queryPoint -> rectangle
+               -> PointLocationResultWith CardinalDirection InterCardinalDirection
 q `inBox` rect = case compareIntervalExact (q^.xCoord) xRange of
     Before   -> StrictlyOutside
     OnStart  -> case compareIntervalExact (q^.yCoord) yRange of
                   Before   -> StrictlyOutside
-                  OnStart  -> OnBoundaryEdge South -- on both south and west even
+                  OnStart  -> OnBoundaryVertex SouthWest
                   Interior -> OnBoundaryEdge West
-                  OnEnd    -> OnBoundaryEdge North -- on both north and west
+                  OnEnd    -> OnBoundaryVertex NorthWest
                   After    -> StrictlyOutside
     Interior -> case compareIntervalExact (q^.yCoord) yRange of
                   Before   -> StrictlyOutside
@@ -239,9 +241,9 @@ q `inBox` rect = case compareIntervalExact (q^.xCoord) xRange of
                   After    -> StrictlyOutside
     OnEnd    -> case compareIntervalExact (q^.yCoord) yRange of
                   Before   -> StrictlyOutside
-                  OnStart  -> OnBoundaryEdge East -- on both south and east even
+                  OnStart  -> OnBoundaryVertex SouthEast
                   Interior -> OnBoundaryEdge East
-                  OnEnd    -> OnBoundaryEdge North -- on both north and east
+                  OnEnd    -> OnBoundaryVertex NorthEast
                   After    -> StrictlyOutside
     After    -> StrictlyOutside
   where
@@ -256,18 +258,23 @@ instance ( Ord r, Num r, Point_ point 2 r, Point_ point' 2 r
   seg `intersects` rect = intersects'
     where
       intersects' = case (seg^.start) `inBox` rect of
-        StrictlyInside   -> True
-        OnBoundaryEdge _ -> isClosed (seg^.startPoint)
-                            || case (seg^.end) `inBox` rect of
-                                 StrictlyInside   -> True
-                                 OnBoundaryEdge _ -> True
-                                 StrictlyOutside  -> intersectsBoundary
-        StrictlyOutside  -> case (seg^.end) `inBox` rect of
-                              StrictlyInside   -> True
-                              OnBoundaryEdge _ -> isClosed (seg^.endPoint) || intersectsBoundary
-                              StrictlyOutside  -> intersectsBoundary
+        StrictlyInside     -> True
+        OnBoundaryVertex _ -> onBoundaryCase
+        OnBoundaryEdge _   -> onBoundaryCase
+        StrictlyOutside    -> case (seg^.end) `inBox` rect of
+            StrictlyInside     -> True
+            OnBoundaryVertex _ -> isClosed (seg^.endPoint) || intersectsBoundary
+            OnBoundaryEdge _   -> isClosed (seg^.endPoint) || intersectsBoundary
+            StrictlyOutside    -> intersectsBoundary
       intersectsBoundary = seg `intersects` Boundary rect
       isClosed = (== Closed) . endPointType
+
+      onBoundaryCase = isClosed (seg^.startPoint)
+                     || case (seg^.end) `inBox` rect of
+                          StrictlyInside     -> True
+                          OnBoundaryEdge _   -> True
+                          OnBoundaryVertex _ -> True
+                          StrictlyOutside    -> intersectsBoundary
 
 -- isOpenSegment     :: ( IxValue (endPoint point) ~ point
 --                      , EndPoint_ (endPoint point)

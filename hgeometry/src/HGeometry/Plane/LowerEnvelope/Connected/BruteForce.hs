@@ -31,7 +31,7 @@ import           HGeometry.Plane.LowerEnvelope.Connected.Region
 import           HGeometry.Plane.LowerEnvelope.Connected.Regions
 import           HGeometry.Plane.LowerEnvelope.Connected.Type
 import           HGeometry.Point
-import           HGeometry.Triangle
+import           HGeometry.Triangle.VertexOnly
 
 --------------------------------------------------------------------------------
 -- * Computing the (minimization diagram of) the Lower envelope
@@ -102,7 +102,7 @@ asVertex planes defs = case definers defs of
 
 -- | test if v lies below (or on) all the given planes
 belowAll   :: (Plane_ plane r, Ord r, Num r, Foldable f) => Point 3 r -> f plane -> Bool
-belowAll v = all (\h -> verticalSideTest v h /= GT)
+belowAll v = all (\h -> verticalSideTest v h /= PointAboveHyperPlane)
 {-# INLINE belowAll #-}
 
 

@@ -54,7 +54,8 @@ import           HGeometry.Polygon.Convex.Unbounded
 import           HGeometry.Polygon.Simple.PossiblyDegenerate
 import           HGeometry.Polygon.WithHoles
 import           HGeometry.Properties
-import           HGeometry.Triangle (Triangle,toCounterClockwiseTriangle)
+import qualified HGeometry.Triangle.VertexOnly as VertexOnly
+import           HGeometry.Triangle(Triangle, _VertexOnlyTriangle)
 import           Ipe.Attributes
 import           Ipe.Color (IpeColor(..), gray)
 import           Ipe.FromIpe
@@ -162,9 +163,13 @@ instance HasDefaultIpeOut (PolyLine (Point 2 r)) where
   type DefaultIpeOut (PolyLine (Point 2 r)) = Path
   defIO = ipePolyLine
 
-instance (Eq r, Num r) => HasDefaultIpeOut (Triangle (Point 2 r)) where
-  type DefaultIpeOut (Triangle (Point 2 r)) = Path
+instance (Eq r, Num r) => HasDefaultIpeOut (VertexOnly.Triangle (Point 2 r)) where
+  type DefaultIpeOut (VertexOnly.Triangle (Point 2 r)) = Path
   defIO = ipeTriangle
+
+instance (Eq r, Num r) => HasDefaultIpeOut (Triangle side (Point 2 r)) where
+  type DefaultIpeOut (Triangle side (Point 2 r)) = Path
+  defIO = ipeTriangle . view _VertexOnlyTriangle
 
 instance (Fractional r, Ord r, Show r) => HasDefaultIpeOut (LinePV 2 r) where
   type DefaultIpeOut (LinePV 2 r) = Path
@@ -385,7 +390,7 @@ pathSegment = PolyLineSegment . fmap (^.asPoint) . lineSegmentToPolyLine
     lineSegmentToPolyLine s = polyLineFromPoints . NonEmpty.fromList $ [s^.start, s^.end]
 
 -- | Render as a polygon
-ipePolygon    :: Polygon_ polygon point r => IpeOut polygon Path r
+ipePolygon    :: Polygon_ polygon edge point r => IpeOut polygon Path r
 ipePolygon pg = Path (outer <| inners) :+ def
   where
     outer  = toPolygonPathSegment pg
@@ -401,7 +406,7 @@ toPolygonPathSegment = PolygonPath AsIs . uncheckedFromCCWPoints
   -- the polygon just using the outerBoundaryFold, but whatever.
 
 -- | Draw a polygon
-ipeSimplePolygon    :: (SimplePolygon_ simplePolygon point r)
+ipeSimplePolygon    :: (SimplePolygon_ simplePolygon edge point r)
                     => IpeOut simplePolygon Path r
 ipeSimplePolygon pg = path (PolygonPath AsIs pg') :+ def
   where
@@ -428,9 +433,9 @@ ipeRectangle r = ipeSimplePolygon' @NonEmptyVector . uncheckedFromCCWPoints . No
     Corners tl tr br bl = corners r
 
 -- | Renders a polyline to a Path
-ipeTriangle :: (Eq r, Num r) => IpeOut (Triangle (Point 2 r)) Path r
+ipeTriangle :: (Eq r, Num r) => IpeOut (VertexOnly.Triangle (Point 2 r)) Path r
 ipeTriangle = ipeSimplePolygon' @NonEmptyVector . uncheckedFromCCWPoints
-            . toCounterClockwiseTriangle
+            . VertexOnly.toCounterClockwiseTriangle
 
 
 -- | Default rendering of halfplanes

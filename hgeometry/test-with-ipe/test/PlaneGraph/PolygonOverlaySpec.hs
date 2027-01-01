@@ -19,13 +19,16 @@ import Golden
 import HGeometry.Ext
 import HGeometry.Instances ()
 import HGeometry.PlaneGraph
-import HGeometry.Kernel
+import HGeometry.Point
+import HGeometry.Triangle.VertexOnly
 import HGeometry.Polygon
+import HGeometry.LineSegment
+import HGeometry.Properties
 import HGeometry.Polygon.Convex.Instances ()
 import HGeometry.Polygon.WithHoles
 import Ipe
 import Ipe.Color
-import Plane.RenderProps
+import HGeometry.Plane.RenderProps
 import PlaneGraph.RenderSpec()
 import Prelude hiding (zipWith)
 import System.OsPath

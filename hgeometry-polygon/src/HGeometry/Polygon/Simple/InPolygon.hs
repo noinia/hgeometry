@@ -55,12 +55,12 @@ class HasInPolygon polygon point r | polygon -> point, point -> r where
   -- boundary). No guarantees are given about which edge is returned if the query point
   -- lies on multiple edges (i.e. when it coincides with a vertex.)
   inPolygon :: ( Num r, Ord r, Point_ queryPoint 2 r)
-            => queryPoint -> polygon -> PointLocationResultWith (VertexIx polygon)
+            => queryPoint -> polygon -> PointLocationResultWith (VertexIx polygon) (VertexIx polygon)
   default inPolygon :: ( Num r, Ord r, Point_ point 2 r, Point_ queryPoint 2 r
-                       , SimplePolygon_ polygon point r
+                       , SimplePolygon_ polygon edge point r
                        )
                     => queryPoint -> polygon
-                    -> PointLocationResultWith (VertexIx polygon)
+                    -> PointLocationResultWith (VertexIx polygon) (VertexIx polygon)
   inPolygon = inSimplePolygon
 
 
@@ -79,33 +79,30 @@ class HasInPolygon polygon point r | polygon -> point, point -> r where
 -- simpleTriangle = uncheckedFromCCWPoints . NonEmpty.fromList $ [ Point2 0 0, Point2 2 0, Point2 1 1]
 -- test = Point2 1 1 `inPolygon` simplePoly
 
-data AboveCount seg = OnEdge !seg
-                    | NumStrictlyAbove {-# UNPACK #-} !Int
-                    deriving (Show,Eq)
+data AboveCount seg vtx = OnVtx !vtx
+                        | OnEdge !seg
+                        | NumStrictlyAbove {-# UNPACK #-} !Int
+                        deriving (Show,Eq)
 
-instance Semigroup (AboveCount seg) where
-  l@(OnEdge _)         <> _                    = l -- ^ prefers the first segment
-  _                    <> r@(OnEdge _)         = r -- ^ already found a boundary
+instance Semigroup (AboveCount seg seg) where
+  l@(OnVtx _)          <> _                    = l -- ^ already on a vertex
+  _                    <> r@(OnVtx _)          = r -- ^ already on a vertex
+  OnEdge _             <> OnEdge _             = error "OnEdge 2x?"
+            -- FIXME: not sure if this is correct; we should return the vertex
+            -- shared by two edges
+  l@(OnEdge _)         <> _                    = l
+  (NumStrictlyAbove _) <> r@(OnEdge _)         = r -- ^ already found a boundary
   (NumStrictlyAbove l) <> (NumStrictlyAbove r) = NumStrictlyAbove (l+r)
 
-instance Monoid (AboveCount seg) where
+instance Monoid (AboveCount seg seg) where
   mempty = NumStrictlyAbove 0
 
 
-
-
-
-
-
--- rename the thing below to InSimplePolygon?
-
 -- | Check if a point lies inside a polygon, on the boundary, or
 -- outside of the polygon. If the point lies on the boundary we also
--- return an edge e containing the point (identified by the vertex v
--- so that e follows v in the CCW order along the boundary). No
--- guarantees are given about which edge is returned if the query
--- point lies on multiple edges (i.e. when it coincides with a
--- vertex.)
+-- return the edge e or the vertex containing the point (an edge is
+-- identified by the vertex v so that e follows v in the CCW order
+-- along the boundary).
 --
 --
 -- Running time: O(n).
@@ -113,9 +110,9 @@ instance Monoid (AboveCount seg) where
 -- >>> Point2 1 1 `inPolygon` simplePoly
 -- StrictlyInside
 -- >>> Point2 0 0 `inPolygon` simplePoly
--- OnBoundaryEdge 0
+-- OnBoundaryVertex 0
 -- >>> Point2 10 0 `inPolygon` simplePoly
--- OnBoundaryEdge 1
+-- OnBoundaryVertex 1
 -- >>> Point2 5 13 `inPolygon` simplePoly
 -- StrictlyInside
 -- >>> Point2 5 10 `inPolygon` simplePoly
@@ -124,13 +121,14 @@ instance Monoid (AboveCount seg) where
 -- OnBoundaryEdge 1
 -- >>> Point2 20 5 `inPolygon` simplePoly
 -- StrictlyOutside
-inSimplePolygon        :: forall queryPoint simplePolygon point r.
+inSimplePolygon        :: forall queryPoint simplePolygon edge point r.
                           ( Num r, Ord r, Point_ point 2 r, Point_ queryPoint 2 r
-                          , SimplePolygon_ simplePolygon point r
+                          , SimplePolygon_ simplePolygon edge point r
                           )
                        => queryPoint -> simplePolygon
-                       -> PointLocationResultWith (VertexIx simplePolygon)
+                       -> PointLocationResultWith (VertexIx simplePolygon) (VertexIx simplePolygon)
 q `inSimplePolygon` pg = case ifoldMapOf outerBoundaryWithNeighbours countAbove pg of
+                            OnVtx  v                       -> OnBoundaryVertex v
                             OnEdge s                       -> OnBoundaryEdge s
                             NumStrictlyAbove m | odd m     -> StrictlyInside
                                                | otherwise -> StrictlyOutside
@@ -161,7 +159,7 @@ q `inSimplePolygon` pg = case ifoldMapOf outerBoundaryWithNeighbours countAbove 
 
 
       EQ -> case (u^.yCoord) `compare` (q^.yCoord) of
-              EQ                             -> OnEdge i
+              EQ                             -> OnVtx i
                 -- q == u, so it lies on edge i
 
               LT | (q^.xCoord) == (v^.xCoord) &&
@@ -185,6 +183,7 @@ q `inSimplePolygon` pg = case ifoldMapOf outerBoundaryWithNeighbours countAbove 
                 GT | q^.xCoord >= p^.xCoord -> mempty -- same as before v and p on the same side.
                    | otherwise              -> belowLineSeg i v u
 
+
     -- | count the edge if q is below the line through l and r,
     --
     -- pre: l is left of r.
@@ -201,7 +200,7 @@ q `inSimplePolygon` pg = case ifoldMapOf outerBoundaryWithNeighbours countAbove 
 -- | test if the given line segment is contained in the polygon. It is also ok if the
 -- segment lies partially on the boundary
 containedIn :: ( ClosedLineSegment_ lineSegment point
-               , SimplePolygon_ simplePolygon vertex r
+               , SimplePolygon_ simplePolygon edge vertex r
                , Intersection (ClosedLineSegment vertex) lineSegment
                  ~ Maybe (LineSegmentLineSegmentIntersection lineSegment')
                , IsIntersectableWith (ClosedLineSegment vertex) lineSegment
@@ -210,18 +209,26 @@ containedIn :: ( ClosedLineSegment_ lineSegment point
                , Point_ point 2 r, Point_ vertex 2 r, Ord r, Fractional r
                ) => lineSegment -> simplePolygon -> Bool
 containedIn seg poly = case (seg^.start) `inPolygon` poly of
-    StrictlyInside    -> case (seg^.end) `inPolygon` poly of
-                           StrictlyInside    -> not properIntersection
-                           StrictlyOutside   -> False
-                           OnBoundaryEdge vj -> not properIntersection && inCone' vj (seg^.start)
-    StrictlyOutside   -> False
-    OnBoundaryEdge vi -> case (seg^.end) `inPolygon` poly of
-                           StrictlyInside    -> not properIntersection
-                           StrictlyOutside   -> False
-                           OnBoundaryEdge vj -> not properIntersection
-                                                && inCone' vi (seg^.end)
-                                                && inCone' vj (seg^.start)
+    StrictlyInside      -> case (seg^.end) `inPolygon` poly of
+         StrictlyInside      -> not properIntersection
+         StrictlyOutside     -> False
+         OnBoundaryVertex vj -> not properIntersection && inCone' vj (seg^.start)
+         OnBoundaryEdge vj   -> not properIntersection && inCone' vj (seg^.start)
+    StrictlyOutside     -> False
+    OnBoundaryVertex vi -> boundaryCase vi
+    OnBoundaryEdge vi   -> boundaryCase vi
   where
+    boundaryCase vi = case (seg^.end) `inPolygon` poly of
+                           StrictlyInside      -> not properIntersection
+                           StrictlyOutside     -> False
+                           OnBoundaryVertex vj -> boundaryCase' vi vj
+                           OnBoundaryEdge vj   -> boundaryCase' vi vj
+
+    boundaryCase' vi vj = not properIntersection
+                         && inCone' vi (seg^.end)
+                         && inCone' vj (seg^.start)
+
+
     properIntersection = anyOf outerBoundaryEdgeSegments (\edgeSeg ->
                            case edgeSeg `intersect` seg of
                              Just (LineSegment_x_LineSegment_Point p) -> not $

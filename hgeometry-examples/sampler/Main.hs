@@ -8,7 +8,7 @@ import HGeometry.Point
 import HGeometry.Polygon.Simple
 import HGeometry.Polygon.Simple.Sample
 import HGeometry.Transformation
-import HGeometry.Triangle
+import HGeometry.Triangle.VertexOnly
 import Ipe
 import System.OsPath
 import System.Random.Stateful

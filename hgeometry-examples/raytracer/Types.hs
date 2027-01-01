@@ -17,7 +17,7 @@ import           HGeometry.LineSegment
 import           HGeometry.Number.Radical
 import           HGeometry.Point
 import           HGeometry.Properties
-import           HGeometry.Triangle
+import           HGeometry.Triangle.VertexOnly
 import           HGeometry.Vector
 import           Prelude hiding (zipWith, sqrt)
 import           System.Random.Stateful

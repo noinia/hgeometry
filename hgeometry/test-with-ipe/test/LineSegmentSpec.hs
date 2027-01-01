@@ -165,6 +165,6 @@ slowIntersectImpl       :: ( HyperPlane_ line 2 r
                         -> Maybe (LineLineSegmentIntersection lineSegment)
 l `slowIntersectImpl` s = l `intersect` supportingLine s >>= \case
     Line_x_Line_Point p
-      | p `onSegment` s -> Just $ Line_x_LineSegment_Point p
-      | otherwise       -> Nothing
-    Line_x_Line_Line _  -> Just $ Line_x_LineSegment_LineSegment s
+      | p `onSegment` s /= StrictlyOutside -> Just $ Line_x_LineSegment_Point p
+      | otherwise                          -> Nothing
+    Line_x_Line_Line _                     -> Just $ Line_x_LineSegment_LineSegment s

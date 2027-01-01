@@ -20,7 +20,7 @@ import           HGeometry.Polygon.Convex
 import           HGeometry.Polygon.Instances ()
 import           HGeometry.Polygon.Simple
 import           HGeometry.Polygon.Simple.PossiblyDegenerate
-import           HGeometry.Triangle
+import           HGeometry.Triangle.VertexOnly
 import           Ipe
 import           Ipe.Color
 import           System.OsPath

@@ -1,6 +1,6 @@
 {-# LANGUAGE UndecidableInstances #-}
-{-# LANGUAGE BangPatterns #-}
 {-# LANGUAGE QuantifiedConstraints #-}
+{- HLINT ignore "Use section" -}
 --------------------------------------------------------------------------------
 -- |
 -- Module      :  HGeometry.Polygon.WithHoles
@@ -36,7 +36,7 @@ import HGeometry.Foldable.Util
 import HGeometry.Point
 import Data.Ord (comparing)
 import HGeometry.Vector (lerp)
-import HGeometry.Triangle
+import HGeometry.Triangle.VertexOnly
 import HGeometry.Line.PointAndVector
 import HGeometry.Polygon.Class
 import HGeometry.Polygon.Simple
@@ -172,6 +172,9 @@ instance HoleContainer h f point => HasVertices' (PolygonalDomainF h f point) wh
 instance ( HoleContainer h f point
          ) => HasOuterBoundary (PolygonalDomainF h f point) where
   outerBoundary        = reindexed Outer $ outerBoundaryPolygon .> outerBoundary
+
+  numOuterBoundaryVertices = numVertices . view outerBoundaryPolygon
+
   ccwOuterBoundaryFrom = \case
     Outer u -> reindexed Outer $ outerBoundaryPolygon .> ccwOuterBoundaryFrom u
     u       -> error' "ccwOuterBoundaryFrom" u
@@ -197,10 +200,17 @@ error' s u = error $ s <> ", vertex " <> show u <> " not on outer boundary"
 mapEdge       :: (Int,Int) -> (VtxIx,VtxIx)
 mapEdge (u,v) = (Outer u, Outer v)
 
+instance HoleContainer h f point => HasEdges' (PolygonalDomainF h f point) where
+  type Edge   (PolygonalDomainF h f point) = ()
+  type EdgeIx (PolygonalDomainF h f point) = VtxIx
+
+  edgeAt u pUnitFUnit poly = poly <$ indexed pUnitFUnit u ()
+  numEdges pg = numEdges (pg^.outerBoundaryPolygon) + sumOf (holes.to numEdges) pg
+
 instance ( Point_ point 2 r
          , HasFromFoldable1 f
          , HoleContainer h f point
-         ) => Polygon_ (PolygonalDomainF h f point) point r where
+         ) => Polygon_ (PolygonalDomainF h f point) () point r where
   extremes u = extremes u . view outerBoundaryPolygon
   ccwPredecessorOf = \case
     Outer u   -> reindexed Outer     $ outerBoundaryPolygon .> ccwPredecessorOf u
@@ -253,9 +263,9 @@ instance ( HoleContainer h nonEmpty vertex
       tri    = Triangle u v w
       diag   = LinePV (u^.asPoint) (w .-. u)
       farthest p
-        | p `inTriangle` tri == Inside =
+        | p `inTriangle` tri == StrictlyInside =
             Just (Max (Arg (p `squaredEuclideanDistTo` diag) p))
-        | otherwise         = Nothing
+        | otherwise                            = Nothing
   -- The overall strategy follows the "a polygon can be triangulated
   -- argument". I.e. the idea is as follows: we find the leftmost
   -- vertex v, and its two neighbours u and w. If uwv is a triangle of

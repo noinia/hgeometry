@@ -27,7 +27,7 @@ import           Data.Fixed
 import           Data.Functor (($>))
 import           Data.Ratio
 import           Data.Text (Text)
-import qualified Data.Text as T
+import qualified Data.Text as Text
 import           HGeometry.Box
 import           HGeometry.Matrix
 import           HGeometry.Number.Real.Rational
@@ -117,24 +117,24 @@ readPathOperations = unWrap . mconcat . map (wrap . runP pOperation)
       -- results is done using the Semigroup instance of Either'
       wrap   = either (Left' . (:[])) (Right' . (:[]) . fst)
       -- Split the input string in pieces, each piece represents one operation
-      trim   = T.dropWhile isSpace
-      clean  = filter (not . T.null) . map trim
+      trim   = Text.dropWhile isSpace
+      clean  = filter (not . Text.null) . map trim
       -- TODO: Do the splitting on the Text rather than unpacking and packing
       -- the thing
 
 errorText :: ParseError -> Text
-errorText = T.pack . unlines . map messageString . errorMessages
+errorText = Text.pack . unlines . map messageString . errorMessages
 
 combineErrors :: [ParseError] -> Text
-combineErrors = T.unlines . map errorText
+combineErrors = Text.unlines . map errorText
 
 
 splitKeepDelims          :: [Char] -> Text -> [Text]
-splitKeepDelims delims t = maybe mPref continue $ T.uncons rest
+splitKeepDelims delims t = maybe mPref continue $ Text.uncons rest
   where
-    mPref           = if T.null pref then [] else [pref]
-    (pref,rest)     = T.break (`elem` delims) t
-    continue (c,t') = pref `T.snoc` c : splitKeepDelims delims t'
+    mPref           = [pref | not (Text.null pref)]
+    (pref,rest)     = Text.break (`elem` delims) t
+    continue (c,t') = pref `Text.snoc` c : splitKeepDelims delims t'
 
 
 -- | Try to read/parse a matrix.

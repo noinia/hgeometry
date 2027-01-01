@@ -35,7 +35,8 @@ import HGeometry.Point
 import HGeometry.Cone
 import HGeometry.Point.Instances ()
 import HGeometry.Properties
-import HGeometry.Triangle
+import HGeometry.Triangle as Triangle
+import qualified HGeometry.Triangle.VertexOnly as VertexOnly
 import HGeometry.Vector
 import HGeometry.Vector.Instances ()
 import HGeometry.Ext
@@ -64,7 +65,7 @@ instance ( Arbitrary (endPoint r)
          , Eq (endPoint r), Ord r, IxValue (endPoint r) ~ r, EndPoint_ (endPoint r)
          ) => Arbitrary (Interval endPoint r) where
   arbitrary = do p <- arbitrary
-                 q <- arbitrary `suchThat` (isValidInterval p)
+                 q <- arbitrary `suchThat` isValidInterval p
                  pure $ buildInterval p q
   shrink i = [ buildInterval p q
              | p <- shrink $ i^.startPoint
@@ -130,9 +131,7 @@ instance (Arbitrary point, Eq point, ConstructablePoint_ point d r, Num r
 instance (Arbitrary point, Point_ point 2 r, Ord r, Num r
          ) => Arbitrary (BallByPoints' 3 point) where
   arbitrary = do mDisk <- diskFromPoints <$> arbitrary <*> arbitrary <*> arbitrary
-                 case mDisk of
-                   Just disk -> pure disk
-                   Nothing   -> arbitrary
+                 maybe arbitrary pure mDisk
 
   shrink (BoundaryPoints (Vector3 a b c)) =
     catMaybes [ diskFromPoints a' b' c'
@@ -146,17 +145,36 @@ instance (Arbitrary point, ConstructablePoint_ point 2 r, Ord r, Num r, Eq point
 instance ( Arbitrary point
          , Point_ point 2 r, Num r, Ord r
          , Eq point
-         ) => Arbitrary (Triangle point) where
+         ) => Arbitrary (VertexOnly.Triangle point) where
   arbitrary = do a <- arbitrary
                  b <- arbitrary `suchThat` (/= a)
                  c <- arbitrary `suchThat` (\c' -> c' /= a && c' /= b && ccw a b c' /= CoLinear)
-                 pure $ Triangle a b c
-  shrink (Triangle a b c) = [ Triangle a' b' c'
-                            | a' <- shrink a
-                            , b' <- shrink b
-                            , c' <- shrink c
-                            , b' /= a', c' /= a', c' /= b', ccw a' b' c' /= CoLinear
-                            ]
+                 pure $ mkTriangle a b c
+  shrink (Triangle_ a b c) = [ mkTriangle a' b' c'
+                             |  a' <- shrink a,
+                                b' <- shrink b,
+                                b' /= a',
+                                c' <- shrink c,
+                                c' /= a',
+                                c' /= b',
+                                ccw a' b' c' /= CoLinear]
+
+instance ( Arbitrary point, Arbitrary side
+         , Point_ point 2 r, Num r, Ord r
+         , Eq point
+         ) => Arbitrary (Triangle side point) where
+  arbitrary = do VertexOnly.Triangle a b c <- arbitrary @(VertexOnly.Triangle point)
+                 let (t :: Triangle () point) = mkTriangle a b c
+                 sd <- arbitrary
+                 pure $ t&Triangle.sides .~ sd
+  shrink t = [ t&Triangle.corners' .~ t'^.Triangle.corners
+                &Triangle.sides'   .~ sd
+             | (t' :: VertexOnly.Triangle point) <- shrink (t^._VertexOnlyTriangle)
+             , sd <- shrink (t^.Triangle.sides)
+             ]
+
+
+
 
 instance (Arbitrary r, Num r, Eq r) => Arbitrary (LineEQ r) where
   arbitrary = LineEQ <$> arbitrary <*> arbitrary
@@ -188,7 +206,7 @@ instance ( Arbitrary point
          , Zip (Vector d)
          ) => Arbitrary (Box point) where
   arbitrary = (\p v -> Box p (p .+^ v)) <$> arbitrary
-                                        <*> arbitrary `suchThat` (allOf components (> 0))
+                                        <*> arbitrary `suchThat` allOf components (> 0)
   shrink b = [ Box p (p .+^ v)
              | p <- shrink $ b^.minPoint
              , v <- shrink $ size b
@@ -236,3 +254,6 @@ instance (Arbitrary r, Arbitrary point, Arbitrary edge, Num r, Ord r, Point_ poi
                                 ccw (origin @(Point 2 r)) (Point l) (Point r') == CW)
                  Vector2 x y <- arbitrary
                  pure $ Cone a (l :+ x) (r :+ y)
+
+instance Arbitrary InOrExcluded where
+  arbitrary = (\b -> if b then Included else Excluded) <$> arbitrary

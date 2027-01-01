@@ -27,8 +27,11 @@ module HGeometry.LineSegment.Class
   , xCoordAt, yCoordAt
 
   , orientLR, orientBT
+
+  , StartOrEnd(..)
   ) where
 
+import Data.Void
 import Control.Lens
 import Data.Default
 import Data.Type.Ord
@@ -38,6 +41,7 @@ import HGeometry.Interval.Class
 import HGeometry.Point.Class
 import HGeometry.Properties
 import HGeometry.Vector
+import HGeometry.Boundary
 
 --------------------------------------------------------------------------------
 
@@ -47,6 +51,10 @@ import HGeometry.Vector
 
 -- not sure why I made this a separate class again...
 
+-- | A dat atype modelling whether we are a start or  an endpoint
+data StartOrEnd = Start | End
+                deriving (Show,Read,Eq,Ord)
+
 -- | Class that expresses that we can test if the segment contains a point
 class HasOnSegment lineSegment d | lineSegment -> d where
   -- | Test if a point lies on a line segment.
@@ -54,7 +62,9 @@ class HasOnSegment lineSegment d | lineSegment -> d where
   -- As a user, you should typically just use 'intersects' instead.
   onSegment :: ( Ord r, Point_ point d r
                , r ~ NumType lineSegment, d ~ Dimension lineSegment
-               ) => point -> lineSegment -> Bool
+               ) => point -> lineSegment -> PointLocationResultWith Void StartOrEnd
+
+
 
 -- | A class representing line segments
 class ( IntervalLike_ lineSegment point

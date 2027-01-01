@@ -31,8 +31,8 @@ import           Hiraffe.PlanarGraph
 -- | Triangulates a polygon of \(n\) vertices
 --
 -- running time: \(O(n \log n)\)
-triangulate    :: forall s polygon point r.
-                  (SimplePolygon_ polygon point r, Ord r, Num r)
+triangulate    :: forall s polygon point edge r.
+                  (SimplePolygon_ polygon edge point r, Ord r, Num r)
                => polygon
                -> CPlaneGraph s point PolygonEdgeType PolygonFaceData
 triangulate pg = constructGraph pg (computeDiagonals pg)
@@ -41,8 +41,8 @@ triangulate pg = constructGraph pg (computeDiagonals pg)
 -- of \(n\) vertices.
 --
 -- running time: \(O(n \log n)\)
-computeDiagonals    :: forall polygon point r.
-                       (SimplePolygon_ polygon point r, Ord r, Num r)
+computeDiagonals    :: forall polygon point edge r.
+                       (SimplePolygon_ polygon edge point r, Ord r, Num r)
                     => polygon -> [Diagonal polygon]
 computeDiagonals pg = monotoneDiags <> extraDiags
   where
@@ -69,7 +69,7 @@ computeDiagonals pg = monotoneDiags <> extraDiags
                      in map (coerce . withOriginalId yMonotonePoly) $
                             TM.computeDiagonals yMonotonePoly
 
-withOriginalId               :: ( TM.YMonotonePolygon_ yMonotonePolygon (point :+ i) r
+withOriginalId               :: ( TM.YMonotonePolygon_ yMonotonePolygon edge (point :+ i) r
                                 ) => yMonotonePolygon -> Diagonal yMonotonePolygon -> Vector 2 i
 withOriginalId yMonotonePoly = fmap (\j -> yMonotonePoly^?!vertexAt j.extra)
 

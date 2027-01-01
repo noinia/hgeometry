@@ -22,7 +22,7 @@ import           HGeometry.PlaneGraph
 import           HGeometry.Point
 import           HGeometry.Point.Either
 import           HGeometry.Polygon.Convex
-import           HGeometry.Polygon.Convex.Internal
+import           HGeometry.Polygon.Convex.VertexOnly
 import           HGeometry.Polygon.Instances ()
 import           HGeometry.Polygon.Simple
 import           HGeometry.Polygon.Simple.PossiblyDegenerate

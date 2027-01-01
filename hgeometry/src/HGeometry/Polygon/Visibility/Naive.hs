@@ -32,7 +32,7 @@ import HGeometry.Polygon.Visibility.NaiveVisibilityPolygon
 -- | Naive algorithm to compute the visibilityGraph of a simple polygon.
 --
 -- \(O(n^3)\)
-visibilityGraph    :: ( SimplePolygon_ simplePolygon point r
+visibilityGraph    :: ( SimplePolygon_ simplePolygon edge point r
                       , HasIntersectionWith point simplePolygon
                       , Ord r, Num r
                       )
@@ -46,7 +46,7 @@ visibilityGraph pg = visibilityGraphWith pg
 -- actual polygon edges as visible).
 --
 -- \(O(n + m)\), where m is the number of candidate edges.
-visibilityGraphWith  :: ( SimplePolygon_ simplePolygon point r
+visibilityGraphWith  :: ( SimplePolygon_ simplePolygon edge point r
                         , HasIntersectionWith point simplePolygon
                         , Ord r, Num r
                         )

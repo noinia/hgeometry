@@ -20,7 +20,7 @@ import Data.Traversable
 import Data.Coerce
 import Control.Lens
 import HGeometry.Graphics.Camera
-import HGeometry.Triangle
+import HGeometry.Triangle.VertexOnly
 import HGeometry.Point
 import HGeometry.Properties
 import HGeometry.Ext
@@ -31,9 +31,9 @@ import HGeometry.Transformation
 -- | Render a scene; i..e a set of triangles
 --
 -- this intermediately uses doubles to apply the camera transform
-renderTriangles        :: forall triangle point r set.
+renderTriangles        :: forall triangle point side r set.
                           ( Functor set
-                          , Triangle_ triangle point, Point_ point 3 r
+                          , Triangle_ triangle side point, Point_ point 3 r
                           , Real r, Fractional r
                           )
                        => Camera Double

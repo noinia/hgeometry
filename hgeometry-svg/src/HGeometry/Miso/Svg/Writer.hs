@@ -158,7 +158,7 @@ dRectangle b = let Point2 x y  = over coordinates ms $ b^.minPoint.asPoint
                                 ]
 
 -- | Draw a simple polygon
-dSimplePolygon    :: (SimplePolygon_ simplePolygon point r, ToMisoString r)
+dSimplePolygon    :: (SimplePolygon_ simplePolygon edge point r, ToMisoString r)
                   => simplePolygon -> [Attribute model action] -> View context props model action
 dSimplePolygon pg = withAts polygon_ [ points_ $ toPointsString $ pg^..vertices
                                      , strokeLinejoin_ "round"

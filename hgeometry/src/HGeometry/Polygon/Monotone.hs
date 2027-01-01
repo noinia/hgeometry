@@ -64,7 +64,7 @@ data MonotonePolygonF simplePolygon =
 -- direction v, creates a Monotone polygon out of it. All of this is unchecked.
 --
 -- running time: O(1)
-uncheckedMontonePolygon :: ( SimplePolygon_ simplePolygon point r
+uncheckedMontonePolygon :: ( SimplePolygon_ simplePolygon edge point r
                            ) => Vector 2 r -> simplePolygon -> MonotonePolygonF simplePolygon
 uncheckedMontonePolygon = MonotonePolygon
 
@@ -78,7 +78,7 @@ type instance NumType   (MonotonePolygonF simplePolygon) = NumType simplePolygon
 --
 --
 -- \( O(n \log n) \)
-asMonotonePolygon  :: (SimplePolygon_ simplePolygon point r, Num r, Ord r
+asMonotonePolygon  :: (SimplePolygon_ simplePolygon edge point r, Num r, Ord r
                       )
                    => Vector 2 r
                    -> simplePolygon
@@ -92,7 +92,7 @@ asMonotonePolygon v pg
 --   cannot have more than two intersections.
 --
 -- \( O(n \log n) \)
-isMonotone              :: ( SimplePolygon_ simplePolygon point r
+isMonotone              :: ( SimplePolygon_ simplePolygon edge point r
                            , Num r, Ord r
                            )
                         => Vector 2 r -> simplePolygon -> Bool

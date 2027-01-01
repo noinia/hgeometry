@@ -26,11 +26,13 @@ import Codec.Wavefront.Object (WavefrontOBJ, objFaces, objLocations
 import Codec.Wavefront.Element (Element, ElementF())
 import Codec.Wavefront.Element qualified as Element
 import Codec.Wavefront.Location
-import HGeometry.Triangle
+import HGeometry.Triangle.VertexOnly
+import qualified HGeometry.Triangle.VertexOnly as VertexOnly
 import System.OsPath
 import HGeometry.Point
 import Data.Vector qualified as Vector
 import HGeometry.Properties
+import Hiraffe.Graph
 
 --------------------------------------------------------------------------------
 
@@ -61,8 +63,28 @@ instance HasVertices geom geom'
           => HasVertices (ElementF material geom) (ElementF material geom') where
   vertices = elValue .> vertices
 
-instance Triangle_ triangle point  => Triangle_ (ElementF material triangle) point where
+instance HasEdges' geom => HasEdges' (ElementF material geom) where
+  type Edge   (ElementF material geom) = Edge   geom
+  type EdgeIx (ElementF material geom) = EdgeIx geom
+  edgeAt u = elValue .> edgeAt u
+  numEdges = numEdges . Element.elValue
+
+instance HasEdges geom geom'
+          => HasEdges (ElementF material geom) (ElementF material geom') where
+  edges = elValue .> edges
+
+
+instance HasCorners triangle triangle' corner corner' =>
+         HasCorners (ElementF material triangle)
+                    (ElementF material triangle') corner corner' where
   corners = elValue.corners
+
+instance HasSides triangle triangle' side side' =>
+         HasSides (ElementF material triangle)
+                  (ElementF material triangle') side side' where
+  sides = elValue.sides
+
+instance Triangle_ triangle side point => Triangle_ (ElementF material triangle) side point where
 
 --------------------------------------------------------------------------------
 
@@ -70,7 +92,7 @@ instance Triangle_ triangle point  => Triangle_ (ElementF material triangle) poi
 -- | Produce a vector with all Triangles in the OBJ File. This will
 -- assume all faces are convex, and convert them into triangles as
 -- well.
-allTriangles        :: WavefrontOBJ -> [Element (Triangle (Point 3 Float))]
+allTriangles        :: WavefrontOBJ -> [Element (VertexOnly.Triangle (Point 3 Float))]
 allTriangles objFile = foldMap (traverse toTriangle) $ objFaces objFile
   where
     toTriangle = \case

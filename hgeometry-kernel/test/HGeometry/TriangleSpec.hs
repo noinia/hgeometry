@@ -1,7 +1,5 @@
 {-# LANGUAGE OverloadedStrings #-}
-module HGeometry.TriangleSpec
-  ( spec
-  ) where
+module HGeometry.TriangleSpec where
 
 import Control.Lens
 import HGeometry.Boundary
@@ -10,7 +8,9 @@ import HGeometry.Interval
 import HGeometry.Line
 import HGeometry.Number.Real.Rational
 import HGeometry.Point
-import HGeometry.Triangle
+import HGeometry.Triangle.VertexOnly
+import HGeometry.Triangle(InOrExcluded(..), )
+import qualified HGeometry.Triangle as T
 import HGeometry.Vector
 import HGeometry.Kernel.Instances()
 import Test.Hspec
@@ -18,9 +18,12 @@ import Test.Hspec.QuickCheck
 import Test.QuickCheck
 import Test.QuickCheck.Instances ()
 
+
 --------------------------------------------------------------------------------
 
 type R = RealNumber 10
+
+
 
 spec :: Spec
 spec = describe "intersection tests" $ do
@@ -38,7 +41,7 @@ spec = describe "intersection tests" $ do
             --     `shouldBe` Nothing
           prop "inTriangle same as inTriangleFrac" $
             \(q :: Point 2 R) (t :: Triangle (Point 2 R)) ->
-              (q `inTriangle` t) `shouldBe` (q `inTriangleFrac` t)
+              asPointLocationResult (q `inTriangle` t) `shouldBe` (q `inTriangleFrac` t)
           prop "onTriangle same as onTriangleFrac" $ \(q :: Point 2 R)
                                                       (t :: Triangle (Point 2 R)) ->
               (q `intersects` t) `shouldBe` (q `onTriangleFrac` t)
@@ -62,9 +65,9 @@ spec = describe "intersection tests" $ do
           it "intersecting halfspaces" $
             let t = Triangle origin (Point2 0 (-1)) (Point2 (-1) 0) :: Triangle (Point 2 Int)
             in (show <$> intersectingHalfPlanes @(LinePV 2 Int) t) `shouldBe`
-               Vector3 "HalfSpace Positive (LinePV (Point2 0 0) (Vector2 (-1) 0))"
-                       "HalfSpace Positive (LinePV (Point2 (-1) 0) (Vector2 1 (-1)))"
-                       "HalfSpace Positive (LinePV (Point2 0 (-1)) (Vector2 0 1))"
+               Vector3 "HalfSpace Positive (LinePV (Point2 0 0) (Vector2 0 (-1)))"
+                       "HalfSpace Negative (LinePV (Point2 0 (-1)) (Vector2 (-1) 1))"
+                       "HalfSpace Negative (LinePV (Point2 (-1) 0) (Vector2 1 0))"
 
           prop "intersection halfplanes (VerticalOrLineEQ)" $
             \(t :: Triangle (Point 2 R)) (q :: Point 2 R) ->
@@ -81,6 +84,24 @@ spec = describe "intersection tests" $ do
             ((1.0 :: R) `inRange` OpenInterval 0 (1 :: R) ) `shouldBe` False
           it "open interval intersects" $
             ((1.0 :: R) `inInterval` OpenInterval 0 (1 :: R) ) `shouldBe` Outside
+
+          testTagUpperSides
+--------------------------------------------------------------------------------
+
+testTagUpperSides :: Spec
+testTagUpperSides = describe "tagUpperSides test" $ do
+           it "nonVertical" $ do
+              let t :: T.Triangle InOrExcluded (Point 2 R)
+                  t = T.tagUpperSides (mkTriangle origin (Point2 10 1) (Point2 1 10))
+              t^.sides `shouldBe` Vector3 Excluded Included Included
+           it "left vertical" $ do
+              let t :: T.Triangle InOrExcluded (Point 2 R)
+                  t = T.tagUpperSides (mkTriangle origin (Point2 10 1) (Point2 0 10))
+              t^.sides `shouldBe` Vector3 Excluded Included Included
+           it "right vertical" $ do
+              let t :: T.Triangle InOrExcluded (Point 2 R)
+                  t = T.tagUpperSides (mkTriangle origin (Point2 10 1) (Point2 10 10))
+              t^.sides `shouldBe` Vector3 Excluded Excluded Included
 
 --------------------------------------------------------------------------------
 

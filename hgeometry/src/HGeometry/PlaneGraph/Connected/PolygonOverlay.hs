@@ -38,9 +38,9 @@ import HGeometry.PlaneGraph.Connected.PolygonOverlay.Types
 -- maximum complexity of a single polygon.
 --
 -- pre: everything forms a connected graph
-polygonOverlay          :: forall nonEmpty s simplePolygon vertex r.
+polygonOverlay          :: forall nonEmpty s simplePolygon vertex edge r.
                            ( Foldable1 nonEmpty, Point_ vertex 2 r
-                           , SimplePolygon_ simplePolygon vertex r
+                           , SimplePolygon_ simplePolygon edge vertex r
                            , Fractional r, Ord r
                            , Ord vertex
                            , HasIntersectionWith (Point 2 r) simplePolygon

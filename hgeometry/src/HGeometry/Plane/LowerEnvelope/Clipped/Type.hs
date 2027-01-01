@@ -34,7 +34,7 @@ import HGeometry.Box
 import HGeometry.Point.Either
 import HGeometry.Polygon.Simple.PossiblyDegenerate
 import HGeometry.Properties
-import HGeometry.Triangle
+import HGeometry.Triangle.VertexOnly
 import Data.Kind (Type)
 import Control.DeepSeq
 

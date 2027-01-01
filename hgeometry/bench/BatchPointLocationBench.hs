@@ -83,7 +83,7 @@ naivePlanesAbove queries planes =
     planes' = foldMap Set.singleton planes
 
     liesBelow       :: queryPoint -> plane -> Bool
-    q `liesBelow` h = verticalSideTest q h /= GT
+    q `liesBelow` h = verticalSideTest q h /= PointAboveHyperPlane
 
 --------------------------------------------------------------------------------
 

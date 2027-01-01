@@ -46,6 +46,7 @@ import HGeometry.LineSegment.PossiblyDegenerate
 import HGeometry.Polygon.Simple.PossiblyDegenerate
 import HGeometry.Properties
 import HGeometry.Triangle as Triangle
+import qualified HGeometry.Triangle.VertexOnly as VertexOnly
 import HGeometry.Vector
 import Data.Kind (Type)
 import GHC.Generics (Generic)
@@ -325,20 +326,32 @@ instance ( Point_ vertex 2 r, Point_ point 2 r, Ord r, Fractional r
 --------------------------------------------------------------------------------
 -- * Intersection of a Triangle with an Unbounded Convex Polygon
 
-type instance Intersection (Triangle corner) (UnboundedConvexRegionF r nonEmpty vertex)
-  = Intersection (Triangle corner) (ConvexPolygonF (Cyclic nonEmpty) vertex)
+type instance Intersection (Triangle side corner) (UnboundedConvexRegionF r nonEmpty vertex) =
+    Intersection (VertexOnly.Triangle corner) (UnboundedConvexRegionF r nonEmpty vertex)
+type instance Intersection (VertexOnly.Triangle corner) (UnboundedConvexRegionF r nonEmpty vertex)
+  = Intersection (VertexOnly.Triangle corner) (ConvexPolygonF (Cyclic nonEmpty) vertex)
 
 instance (Point_ vertex 2 r, Point_ corner 2 r, Ord r, Fractional r
-         ) => Triangle corner `HasIntersectionWith` UnboundedConvexRegionF r NonEmpty vertex where
+         ) => Triangle side corner
+              `HasIntersectionWith` UnboundedConvexRegionF r NonEmpty vertex where
+  tri `intersects` region = (tri^._VertexOnlyTriangle) `intersects` region
+
+instance (Point_ vertex 2 r, Point_ corner 2 r, Ord r, Fractional r
+         ) => VertexOnly.Triangle corner
+              `HasIntersectionWith` UnboundedConvexRegionF r NonEmpty vertex where
   tri `intersects` region =
        anyOf (vertices.asPoint) (`intersects` tri) region
     || anyOf (vertices.asPoint) (`intersects` region) tri
     || anyOf outerBoundaryEdgeSegments (`intersects` region) (view asPoint <$> tri)
 
 
+instance ( Point_ vertex 2 r, Point_ corner 2 r, Ord r, Fractional r
+         ) => Triangle side corner
+              `IsIntersectableWith` UnboundedConvexRegionF r NonEmpty vertex where
+  tri `intersect` region = (tri^._VertexOnlyTriangle) `intersect` region
 
 instance ( Point_ vertex 2 r, Point_ corner 2 r, Ord r, Fractional r
-         ) => Triangle corner `IsIntersectableWith` UnboundedConvexRegionF r NonEmpty vertex where
+         ) => VertexOnly.Triangle corner `IsIntersectableWith` UnboundedConvexRegionF r NonEmpty vertex where
   tri `intersect` region = tri `intersect` toBoundedFrom tri region
 
 -- | Given some convex shape S, construct some "big enough" convex polygon B out of the

@@ -254,7 +254,8 @@ bruteForceSolutions hs = mapMaybe intersectionPoint $ uniquePairs (view bounding
       _                                                    -> Nothing
 
 bug = describe "bug" $ do
-        let cs = [HalfSpace Positive (LineEQ 3 (-1.5))
+        let cs = NonEmpty.fromList
+                 [HalfSpace Positive (LineEQ 3 (-1.5))
                  ,HalfSpace Positive (LineEQ (-5.5) 2.6)
                  ,HalfSpace Positive (LineEQ 5 4)
                  ,HalfSpace Negative (LineEQ (-3) 2)
@@ -266,7 +267,7 @@ bug = describe "bug" $ do
 
         it "initial basis" $
           ib `shouldSatisfy` (\case
-             Basis2 _ a b -> a == head cs && b == cs !! 1
+             Basis2 _ a b -> a == NonEmpty.head cs && b == cs ^?! ix 1
              _            -> False)
 
         -- prop "extend 2" $
@@ -290,7 +291,7 @@ bug = describe "bug" $ do
           bruteForceSolutions cs `shouldBe` []
 
         it "bruteforce 234" $
-          bruteForceSolutions (drop 1 cs) `shouldBe` []
+          bruteForceSolutions (NonEmpty.tail cs) `shouldBe` []
 
 bug2 = describe "bug2" $ do
         let cs :: [HalfPlane R]

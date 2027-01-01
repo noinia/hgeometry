@@ -28,7 +28,7 @@ import HGeometry.HyperPlane
 import HGeometry.Plane.LowerEnvelope.Clipped
 import HGeometry.Point
 import HGeometry.Properties
-import HGeometry.Triangle
+import HGeometry.Triangle.VertexOnly
 import HGeometry.VoronoiDiagram.ViaLowerEnvelope (pointToPlane)
 import Control.DeepSeq
 

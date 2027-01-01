@@ -21,7 +21,7 @@ module HGeometry.Polygon.Simple.Implementation
   -- * Aeson
   , toJSONSimplePolgyon, parseJSONSimplePolygon
   -- * HasSquaredEuclideanDistance
-  -- , pointClosestToWithDistanceSimplePolygon
+  -- , vertexClosestToWithDistanceSimplePolygon
   ) where
 
 import           Control.Lens
@@ -31,6 +31,7 @@ import           Data.Aeson.Types (Parser)
 import qualified Data.List.NonEmpty as NonEmpty
 import           HGeometry.Polygon.Class
 import           HGeometry.Polygon.Simple.Class
+import           Control.Monad.State
 
 --------------------------------------------------------------------------------
 -- * Polygon_
@@ -43,7 +44,7 @@ import           HGeometry.Polygon.Simple.Class
 -- since any valid simplePolygon should be in CCW order!
 --
 -- running time: \( O(n) \)
-isCounterClockwise :: (Num r, Eq r, SimplePolygon_ simplePolygon point r)
+isCounterClockwise :: (Num r, Eq r, SimplePolygon_ simplePolygon edge vertex r)
                    => simplePolygon -> Bool
 isCounterClockwise = (\x -> x == abs x) . signedArea2X
 
@@ -55,19 +56,23 @@ isCounterClockwise = (\x -> x == abs x) . signedArea2X
 -- since any valid simplePolygon should be in CCW order!
 --
 -- running time: \( O(n) \)
-toCounterClockwiseOrder   :: (Num r, Eq r, SimplePolygon_ simplePolygon point r)
+toCounterClockwiseOrder   :: (Num r, Eq r, SimplePolygon_ simplePolygon edge vertex r)
                           => simplePolygon -> simplePolygon
 toCounterClockwiseOrder pg
   | isCounterClockwise pg = pg
-  | otherwise             = uncheckedFromCCWPoints . NonEmpty.reverse
-                          . toNonEmptyOf outerBoundary $ pg
+  | otherwise             = flip evalState vs $ pg&outerBoundary %%~ assign'
+  where
+    vs = NonEmpty.reverse . toNonEmptyOf outerBoundary $ pg
+    assign' _ = do x <- gets NonEmpty.head
+                   modify $ NonEmpty.fromList . NonEmpty.tail
+                   pure x
 
 --------------------------------------------------------------------------------
 -- * Show
 
 -- | helper implementation for show
-showsPrecSimplePolygon           :: ( SimplePolygon_ simplePolygon point r
-                                    , Show point
+showsPrecSimplePolygon           :: ( SimplePolygon_ simplePolygon edge vertex r
+                                    , Show vertex
                                     )
                                  => String -- ^ Polygon type name
                                  -> Int
@@ -83,14 +88,14 @@ showsPrecSimplePolygon name k pg = showParen (k > app_prec) $
 -- * Read
 
 -- | default implementation for readsPrec
-readsPrecSimplePolygon        :: forall simplePolygon point r.
-                                 ( Read point
-                                 , SimplePolygon_ simplePolygon point r
+readsPrecSimplePolygon        :: forall simplePolygon vertex r.
+                                 ( Read vertex
+                                 , SimplePolygon_ simplePolygon () vertex r
                                  )
                               => String -- ^ constructor name
                               -> Int -> ReadS simplePolygon
 readsPrecSimplePolygon name d = readParen (d > app_prec) $ \r ->
-      [ (uncheckedFromCCWPoints @simplePolygon @point @r $ NonEmpty.fromList vs, t)
+      [ (uncheckedFromCCWPoints @simplePolygon @() @vertex @r $ NonEmpty.fromList vs, t)
       | (name', s) <- lex r
       , name == name'
       , (vs, t) <- reads s
@@ -101,23 +106,23 @@ readsPrecSimplePolygon name d = readParen (d > app_prec) $ \r ->
 --------------------------------------------------------------------------------
 -- * Aeson
 
-toJSONSimplePolgyon    :: ( ToJSON point
-                          , SimplePolygon_ simplePolygon point r
+toJSONSimplePolgyon    :: ( ToJSON vertex
+                          , SimplePolygon_ simplePolygon () vertex r
                           ) => simplePolygon -> Value
 toJSONSimplePolgyon pg = object [ "tag"      Aeson..= ("SimplePolygon" :: String)
                                 , "vertices" Aeson..= (pg^..outerBoundary)
                                 ]
 
 -- instance (FromJSON r, Eq r, Num r, FromJSON p) => FromJSON (Polygon Simple p r) where
-parseJSONSimplePolygon :: forall simplePolygon point r.
-                          ( FromJSON point
-                          , SimplePolygon_ simplePolygon point r
+parseJSONSimplePolygon :: forall simplePolygon vertex r.
+                          ( FromJSON vertex
+                          , SimplePolygon_ simplePolygon () vertex r
                           ) => Value -> Parser simplePolygon
 parseJSONSimplePolygon = withObject "Polygon" $ \o -> o .: "tag" >>= \case
                            "SimplePolygon" -> pSimple o
                            (_ :: String)   -> fail "Not a SimplePolygon"
   where
-    pSimple o = uncheckedFromCCWPoints @simplePolygon @point @r . NonEmpty.fromList
+    pSimple o = uncheckedFromCCWPoints @simplePolygon @() @vertex @r . NonEmpty.fromList
              <$> o .: "vertices"
 
 
@@ -127,17 +132,17 @@ parseJSONSimplePolygon = withObject "Polygon" $ \o -> o .: "tag" >>= \case
 
 {-
 
-pointClosestToWithDistanceSimplePolygon      :: forall simplePolygon point point' r.
-                                                ( SimplePolygon_ simplePolygon point r
-                                                , Point_ point' 2 r
+pointClosestToWithDistanceSimplePolygon      :: forall simplePolygon vertex vertex' r.
+                                                ( SimplePolygon_ simplePolygon edge vertex r
+                                                , Point_ vertex' 2 r
                                                 , Fractional r, Ord r
                                                 )
-                                             => point'
+                                             => vertex'
                                              -> simplePolygon
                                              -> (Point 2 r, r)
 pointClosestToWithDistanceSimplePolygon q poly =
     minimumBy (comparing snd)
-  . map (pointClosestToWithDistance q) . id @[ClosedLineSegment 2 point r]
+  . map (pointClosestToWithDistance q) . id @[ClosedLineSegment 2 vertex r]
   $ poly^..outerBoundaryEdgeSegments
 
 -}

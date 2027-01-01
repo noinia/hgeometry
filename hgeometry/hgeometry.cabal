@@ -47,9 +47,9 @@ source-repository head
 common all-setup
     ghc-options: -O2 -fspecialise-aggressively -fexpose-all-unfoldings
                  -Wall
-                 -fno-warn-unticked-promoted-constructors
-                 -fno-warn-type-defaults
-                 -fno-warn-partial-type-signatures
+                 -Wno-unticked-promoted-constructors
+                 -Wno-type-defaults
+                 -Wno-partial-type-signatures
                  -Werror=missing-methods
 
     build-depends:
@@ -66,7 +66,7 @@ common all-setup
       , hiraffe                   >= 0.1           && < 1
       , containers                >= 0.6           && < 1
       , nonempty-containers       >= 0.3.6         && < 0.4
-      , monoidal-containers       >= 0.6.6         && < 0.8
+      , monoidal-containers       >= 0.6.9         && < 0.8
       , fingertree                >= 0.1.5         && < 0.2
       , dlist                     >= 0.7           && < 1.1
       , bytestring                >= 0.11          && < 1
@@ -92,7 +92,7 @@ common all-setup
       , indexed-traversable       >= 0.1.3         && < 1
       , vector-builder            >= 0.3.8         && < 1
       -- , HsYAML                    >= 0.2           && < 1
-      , semialign                 >= 1.3           && < 1.4
+      , semialign                 >= 1.3           && < 1.5
       , these                     >= 1.0.1         && < 1.3
       , subcategories             >= 0.2           && < 0.3
 
@@ -135,11 +135,11 @@ common doctest
 common all-quickcheck-setup
     ghc-options:
          -Wall
-         -fno-warn-unticked-promoted-constructors
-         -fno-warn-partial-type-signatures
-         -fno-warn-missing-signatures
-         -fno-warn-type-defaults
-         -fno-warn-orphans
+         -Wno-unticked-promoted-constructors
+         -Wno-partial-type-signatures
+         -Wno-missing-signatures
+         -Wno-type-defaults
+         -Wno-orphans
 
     build-depends:
         hspec                           >= 2.9     && < 3
@@ -176,11 +176,11 @@ common ipe-setup
 common ipe-test-setup
     ghc-options:
          -Wall
-         -fno-warn-unticked-promoted-constructors
-         -fno-warn-partial-type-signatures
-         -fno-warn-missing-signatures
-         -fno-warn-type-defaults
-         -fno-warn-orphans
+         -Wno-unticked-promoted-constructors
+         -Wno-partial-type-signatures
+         -Wno-missing-signatures
+         -Wno-type-defaults
+         -Wno-orphans
 
     build-depends:
         hspec                   >= 2.9
@@ -190,7 +190,7 @@ common ipe-test-setup
 
 common test-setup
     ghc-options:
-         -fno-warn-unused-local-binds
+         -Wno-unused-local-binds
 
 --------------------------------------------------------------------------------
 -- * Libraries
@@ -354,8 +354,8 @@ library quickcheck
     hs-source-dirs: src-quickcheck
     exposed-modules:
       HGeometry.Instances
-      HGeometry.Polygon.Monotone.Instances
       HGeometry.Polygon.Convex.Instances
+      HGeometry.Polygon.Monotone.Instances
       HGeometry.PlaneGraph.Instances
     other-modules:
       Paths_hgeometry
@@ -406,6 +406,30 @@ library ply-writer
        , colour                  >= 2.3.6         && < 3
 
 
+--------------------------------------------------------------------------------
+-- Stuff that is in development
+
+library experimental
+  import:           all-setup, ipe-setup, all-quickcheck-setup, test-setup,
+                    quickcheck-setup
+  hs-source-dirs: experimental
+
+  exposed-modules:
+      HGeometry.Plane.Randomized2
+      HGeometry.Plane.Sample
+      HGeometry.Plane.BruteForce
+
+      HGeometry.Plane.Voronoi
+      HGeometry.Plane.RenderProps
+      HGeometry.Plane.ObjEncoder
+
+      HGeometry.Plane.Debug
+
+  build-depends:
+       hgeometry-ipe
+     , wavefront              >= 0.7.1.5 && < 0.8
+     , pretty-simple          >= 4.1.4   && < 4.2
+
 
 --------------------------------------------------------------------------------
 -- * Test Suites
@@ -419,6 +443,7 @@ common test-fractional
       hgeometry:quickcheck
     , hgeometry-polygon:quickcheck
     , hgeometry-vector:numtypes
+
   hs-source-dirs: test/fractional
   other-modules:
       Spec
@@ -438,15 +463,7 @@ common test-fractional
       Graphics.CameraSpec
       Plane.LowerEnvSpec
 
-test-suite hspec-rational
-  import:           all-setup, hgeometry-setup, all-quickcheck-setup,
-                    quickcheck-setup, test-fractional
-  type:             exitcode-stdio-1.0
-  main-is:          Main.hs
-  mixins:
-      hgeometry-vector:numtypes (Rational as R)
-
-test-suite hspec-intervalreal
+test-suite hspec
   import:           all-setup, hgeometry-setup, all-quickcheck-setup,
                     quickcheck-setup, test-fractional
   type:             exitcode-stdio-1.0
@@ -500,6 +517,7 @@ common with-ipe-hspec-fractional
       Golden
       Disk.MinDiskSpec
       Test.Util
+      Test.Common
       DelaunayTriangulation.DTSpec
       Polygon.Simple.InPolygonSpec
       Polygon.Convex.ConvexSpec
@@ -511,19 +529,16 @@ common with-ipe-hspec-fractional
       Plane.LowerEnvelopeSpec
       Plane.NaiveLowerEnvSpec
       Plane.RenderEnvelopeSpec
-      Plane.RenderProps
-          -- TODO: move these ones
 
-      Plane.Randomized2
+      Plane.BruteForceSpec
       Plane.RandomizedEnvSpec
-      Plane.Sample
-      Plane.BruteForce
 
-      Plane.Debug
+
+      Plane.ConvexHullDemoSpec
 
       HalfPlane.IntersectSpec
+      -- should this be here?
       HalfPlane.Intersection
-      -- TODO; move this
 
       Plane.BatchPointLocationSpec
 
@@ -562,21 +577,22 @@ common with-ipe-hspec-fractional
       , hgeometry:with-ipe
       , hgeometry:quickcheck
       , hgeometry-vector:numtypes
-      , wavefront              >= 0.7.1.5 && < 0.8
+      , hgeometry:experimental
+
+      , wavefront
       , exceptions             >= 0.10.9  && < 0.11
-      , pretty-simple          >= 4.1.4   && < 4.2
 
 
-test-suite with-ipe-hspec-rational
-  import:           all-setup, ipe-setup, all-quickcheck-setup, test-setup,
-                    quickcheck-setup, with-ipe-hspec-fractional
-  type:             exitcode-stdio-1.0
-  main-is:          Main.hs
-  hs-source-dirs:   test-with-ipe/test
-  mixins:
-      hgeometry-vector:numtypes (Rational as R)
+-- test-suite current
+--   import:           all-setup, ipe-setup, all-quickcheck-setup, test-setup,
+--                     quickcheck-setup, with-ipe-hspec-fractional
+--   type:             exitcode-stdio-1.0
+--   main-is:          test-with-ipe/test/Current.hs
+--   mixins:
+--       hgeometry-vector:numtypes (Rational as R)
 
-test-suite with-ipe-hspec-intervalreal
+
+test-suite with-ipe-hspec
   import:           all-setup, ipe-setup, all-quickcheck-setup,
                     quickcheck-setup, with-ipe-hspec-fractional
   type:             exitcode-stdio-1.0
@@ -584,6 +600,7 @@ test-suite with-ipe-hspec-intervalreal
   hs-source-dirs:   test-with-ipe/test
   mixins:
       hgeometry-vector:numtypes (IntervalReal as R)
+      -- hgeometry-vector:numtypes (Rational as R)
 
 test-suite doc-figures
   import:           all-setup, hgeometry-setup
@@ -645,6 +662,7 @@ benchmark benchmarks
     -- ConvexHull.GrahamClassy
     Util
 
+
 benchmark lowerEnv
   import:         all-setup, hgeometry-setup, bench-setup
   hs-source-dirs: bench test-with-ipe/test
@@ -657,12 +675,9 @@ benchmark lowerEnv
   --   -rtsopts "-with-rtsopts=-p"
   mixins:
       hgeometry-vector:numtypes (IntervalReal as R)
-  other-modules:
-    Plane.BruteForce
-    Plane.Sample
-    Plane.Debug
   build-depends:
-    pretty-simple
+      hgeometry:experimental
+    , pretty-simple
 
 
 benchmark batchPointLocation

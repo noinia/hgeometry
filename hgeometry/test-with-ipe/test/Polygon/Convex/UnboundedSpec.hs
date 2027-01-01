@@ -11,6 +11,7 @@ import Golden
 import HGeometry.Intersection
 import HGeometry.Point
 import HGeometry.Kernel
+import qualified HGeometry.Triangle.VertexOnly as VertexOnly
 import HGeometry.HalfLine
 import HGeometry.Polygon
 import HGeometry.Polygon.Convex.Instances ()
@@ -186,15 +187,15 @@ ub1 = Unbounded (Vector2 1.66667 (-3.08334)) (Point2 (-5.66667) (-7.08334) :| [P
   -- (Point2 1 0,HalfSpace Positive (LinePV (Point2 (-2) 0) (Vector2 0 (-1))))
 
 
-tri2 :: Triangle (Point 2 R)
-tri2 = Triangle (Point2 5 (-3)) (Point2 0 (-4.75)) (Point2 0 0)
+tri2 :: VertexOnly.Triangle (Point 2 R)
+tri2 = VertexOnly.Triangle (Point2 5 (-3)) (Point2 0 (-4.75)) (Point2 0 0)
 
 ub4 :: UnboundedConvexRegion (Point 2 R)
 ub4=  Unbounded (Vector2 10.25 8.6) (Point2 3.75 5 :| []) (Vector2 (-6.5) 1.66666)
 
 
-tri3 :: Triangle (Point 2 R)
-tri3 = Triangle (Point2 0 (-1)) (Point2 0 0) (Point2 2 0)
+tri3 :: VertexOnly.Triangle (Point 2 R)
+tri3 = VertexOnly.Triangle (Point2 0 (-1)) (Point2 0 0) (Point2 2 0)
 
 ub5 :: UnboundedConvexRegion (Point 2 R)
 ub5 = Unbounded (Vector2 0.5 (-1.83334)) (Point2 0 0.66666 :| [Point2 1.33333 1]) (Vector2 1.66667 0.66666)

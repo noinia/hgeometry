@@ -1,5 +1,7 @@
 {-# LANGUAGE TemplateHaskell #-}
 {-# LANGUAGE UndecidableInstances #-}
+{- HLINT ignore "Avoid lambda" -}
+{- HLINT ignore "Avoid lambda using `infix`" -}
 module Ipe.Content(
     Image(Image), imageData, imageRect
   , TextLabel(..)
@@ -24,26 +26,19 @@ module Ipe.Content(
   , flattenGroups
   ) where
 
-import           Ipe.Value
 import           Data.Bitraversable
 import           Control.Lens hiding (views, elements)
 import           Data.Kind
-import           Data.Proxy
 import           Data.Text (Text)
 import           Data.Traversable
 import           GHC.Generics (Generic)
 import           HGeometry.Box (Rectangle)
 import           HGeometry.Ext
-import           HGeometry.Matrix
 import           HGeometry.Point
 import           HGeometry.Properties
 import           HGeometry.Transformation
-import qualified Ipe.Attributes as AT
-import           Ipe.Attributes hiding (Matrix)
-import           Ipe.Color
-import           Ipe.Layer
+import           Ipe.Attributes
 import           Ipe.Path
-import           Ipe.Attributes.Types
 
 --------------------------------------------------------------------------------
 -- | Image Objects

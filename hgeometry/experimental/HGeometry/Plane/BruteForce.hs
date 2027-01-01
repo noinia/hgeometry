@@ -1,20 +1,24 @@
 {- HLINT ignore "Use list literal pattern" -}
 {-# LANGUAGE UndecidableInstances #-}
-module Plane.BruteForce
+module HGeometry.Plane.BruteForce
   ( bruteForceVertices, bruteForceVerticesIn
   , lowerEnvelopeOn
   , triangulatedLowerEnvelopeOn
   , TriangulatedLowerEnvelope, TriangulatedLowerEnvelope'
   , BoundedLowerEnvelope, BoundedLowerEnvelope'
   , Prism, Prism'
-  , Vertex'
-  , EnvVertex(..), location, extraDefiners
+  , BoundedVertex(..)
+  , mapPlane
+
+  , EnvVertex(..), extraDefiners
+  , HasLocation(..)
 
   , fromVertices
   , triangulate
 
 
-  , computeCellIn
+  , computeCellIn, otherPlanes
+  , inDomain
   ) where
 
 import           HGeometry.Sign
@@ -27,7 +31,6 @@ import           Data.Set (Set)
 import qualified Data.Set as Set
 import           Data.Foldable1
 import           HGeometry.HalfPlane.CommonIntersection.Bounded
-import           Data.Maybe (fromMaybe)
 import           HGeometry.Kernel
 import           HGeometry.Ext
 import           Data.List.NonEmpty (NonEmpty(..))
@@ -35,18 +38,15 @@ import Data.List.NonEmpty qualified as NonEmpty
 import Data.List qualified as List
 import           Data.Map.Monoidal (MonoidalMap)
 import Data.Map.Monoidal qualified as MonoidalMap
-import           HGeometry.Triangle
+import HGeometry.Triangle
+
 import           Data.Map (Map)
 import Data.Map qualified as Map
 import           HGeometry.Plane.LowerEnvelope.Connected.Primitives
 import           Control.DeepSeq
 import           GHC.Generics (Generic)
 import           Witherable
-
-
 import           HGeometry.Polygon
-import           HGeometry.Point.Either
-
 
 --------------------------------------------------------------------------------
 
@@ -68,15 +68,16 @@ type instance NumType   (EnvVertex r plane) = r
 type instance Dimension (EnvVertex r plane) = 2
 
 
--- | Get the location of the vertex as a point in R^3.
-location                                    :: EnvVertex r plane -> Point 3 r
-location (EnvVertex _ _ _ _ (Point2 x y) z) = Point3 x y z
+class HasLocation t where
+  -- | Get the location of the vertex as a point in R^3.
+  location :: r ~ NumType t => t -> Point 3 r
+  -- | Get the 2d location of the vertex.
+  location2 :: r ~ NumType t => Lens' t (Point 2 r)
 
-
--- | Get the 2d location of the vertex.
-location2 :: Lens' (EnvVertex r plane) (Point 2 r)
-location2 = lens (\(EnvVertex _ _ _  _ p _) -> p)
-                 (\(EnvVertex h1 h2 h3 hs _ z) p -> EnvVertex h1 h2 h3 hs p z)
+instance HasLocation (EnvVertex r plane) where
+  location (EnvVertex _ _ _ _ (Point2 x y) z) = Point3 x y z
+  location2 = lens (\(EnvVertex _ _ _  _ p _) -> p)
+                   (\(EnvVertex h1 h2 h3 hs _ z) p -> EnvVertex h1 h2 h3 hs p z)
 
 -- | Access the extra definers
 extraDefiners :: Lens' (EnvVertex r plane) [plane]
@@ -102,7 +103,7 @@ instance Affine_ (EnvVertex r plane) 2 r
 instance Point_ (EnvVertex r plane) 2 r
 
 instance (Point_ corner 2 r, Num r, Ord r
-         ) => HasIntersectionWith (EnvVertex r plane) (Triangle corner) where
+         ) => HasIntersectionWith (EnvVertex r plane) (Triangle side corner) where
   v `intersects` t = (v^.asPoint) `intersects` t
 
 instance Foldable1 (EnvVertex r) where
@@ -111,22 +112,75 @@ instance Foldable1 (EnvVertex r) where
 
 --------------------------------------------------------------------------------
 
--- | Vertices in our bounded envelopes are either real vertices, or dummy vertices
-type Vertex' v r plane = OriginalOrExtra v (Point 2 r :+ r)
+
+
+
+
+-- | Vertices in the bounded lower envelope are either:
+--
+-- - proper intersections of three planes
+-- - Corners of the domain
+-- - intersections of some projected edge with the boundary of the domain.
+data BoundedVertex v r plane = ProperVertex v
+                             | DomainCorner (Point 2 r) r -- the height
+                             | EdgeIntersection (Point 2 r) r (Vector 2 plane)
+                               -- ^ the defining planes
+                             deriving (Show,Eq,Ord)
+
+type instance NumType   (BoundedVertex v r plane) = r
+type instance Dimension (BoundedVertex v r plane) = 2
+
+instance (HasLocation v, Point_ v 2 r) => HasLocation (BoundedVertex v r plane) where
+  location    = \case
+    ProperVertex v                    -> location v
+    DomainCorner (Point2 x y) z       -> Point3 x y z
+    EdgeIntersection (Point2 x y) z _ -> Point3 x y z
+  location2 f = \case
+    ProperVertex v          -> ProperVertex <$> asPoint f v
+    DomainCorner p h        -> (`DomainCorner` h) <$> f p
+    EdgeIntersection p h hs -> (\p' -> EdgeIntersection p' h hs) <$> f p
+
+
+instance (HasLocation v, Point_ v 2 r
+         ) => HasVector (BoundedVertex v r plane) (BoundedVertex v r plane) where
+  vector = location2.vector
+instance (HasLocation v, Point_ v 2 r
+         ) => HasCoordinates (BoundedVertex v r plane) (BoundedVertex v r plane) where
+  coordinates = location2.coordinates
+
+instance (HasLocation v, Point_ v 2 r) => Affine_ (BoundedVertex v r plane) 2 r
+instance (HasLocation v, Point_ v 2 r) => Point_  (BoundedVertex v r plane) 2 r
+
+instance (Point_ corner 2 r, Point_ v 2 r, Num r, Ord r, HasLocation v
+         ) => HasIntersectionWith (BoundedVertex v r plane) (Triangle side corner) where
+  v `intersects` t = (v^.asPoint) `intersects` t
+
+-- | Map some functon that may change the plane Type of an BoundedVertex
+mapPlane   :: (plane -> plane')
+           -> BoundedVertex (EnvVertex r plane) r plane
+           -> BoundedVertex (EnvVertex r plane') r plane'
+mapPlane f = \case
+  ProperVertex v          -> ProperVertex (fmap f v)
+  DomainCorner p h        -> DomainCorner p h
+  EdgeIntersection p h vs -> EdgeIntersection p h (fmap f vs)
+
+
+--------------------------------------------------------------------------------
 
 -- | The lower envelope for a bounded domain is a mapping from planes
 -- to the regions in which they are lowest. Since the input domain is
 -- bounded; these regions are bounded convex polygons.
 type BoundedLowerEnvelope r plane = BoundedLowerEnvelope' (EnvVertex r plane) r plane
 
+
 -- | Implementation of bounded lower envelope that allows general types of vertices v
 type BoundedLowerEnvelope' v r plane =
-  MonoidalMap plane (ConvexPolygon (Vertex' v r plane))
+  MonoidalMap plane (ConvexPolygon (BoundedVertex v r plane))
 
 -- | A prism is just a triangle.
-type Prism r plane = Triangle (Vertex' (EnvVertex r plane) r plane)
+type Prism r plane = Triangle InOrExcluded (BoundedVertex (EnvVertex r plane) r plane)
 -- | Prism
-type Prism' v r plane = Triangle (Vertex' v r plane)
+type Prism' v r plane = Triangle InOrExcluded (BoundedVertex v r plane)
 
 -- | A triangulated version of our (bounded) Lower envelope
 type TriangulatedLowerEnvelope r plane = TriangulatedLowerEnvelope' (EnvVertex r plane) r plane
@@ -143,9 +197,9 @@ type TriangulatedLowerEnvelope' v r plane =
 triangulatedLowerEnvelopeOn        :: forall set plane r.
                                       ( Plane_ plane r, Ord plane, Ord r, Fractional r
                                       , Foldable1 set
-                                      -- , Show plane, Show r
+                                      , Show plane, Show r
                                       )
-                                   => Triangle (Point 2 r)
+                                   => Triangle InOrExcluded (Point 2 r)
                                    -> set plane
                                    -> TriangulatedLowerEnvelope r plane
 triangulatedLowerEnvelopeOn domain = fmap triangulate . lowerEnvelopeOn domain
@@ -155,11 +209,16 @@ triangulatedLowerEnvelopeOn domain = fmap triangulate . lowerEnvelopeOn domain
 
 
 
--- | produce a set of triangles for the convex polygon
-triangulate      :: ConvexPolygon vertex -> NonEmpty (Triangle vertex)
+-- | Produce a set of CCW oriented triangles for the convex polygon.
+--
+
+triangulate      :: (Point_ vertex 2 r, Ord r, Fractional r) => ConvexPolygon vertex
+                 -> NonEmpty (Triangle InOrExcluded vertex)
 triangulate poly = case toNonEmptyOf vertices poly of
-  v0 :| (v:vs) -> NonEmpty.zipWith (Triangle v0) (v :| vs) (NonEmpty.fromList vs)
-  _            -> error "triangulate: absurd"
+    v0 :| (v:vs) -> NonEmpty.zipWith (mkTriangle' v0) (v :| vs) (NonEmpty.fromList vs)
+    _            -> error "triangulate: absurd"
+  where
+    mkTriangle' a b c = tagUpperSides $ mkTriangle a b c
 
 
 -- | Given a domain and a set of planes; computes for each plane the region at which it is
@@ -169,9 +228,10 @@ triangulate poly = case toNonEmptyOf vertices poly of
 --
 lowerEnvelopeOn        :: ( Plane_ plane r, Ord plane, Ord r, Fractional r
                           , Foldable1 set
-                          -- , Show plane, Show r
+                          , Show plane, Show r
                            )
-                        => Triangle (Point 2 r) -> set plane -> BoundedLowerEnvelope r plane
+                        => Triangle InOrExcluded (Point 2 r)
+                        -> set plane -> BoundedLowerEnvelope r plane
 lowerEnvelopeOn domain = fromVertices domain . bruteForceVertices
 
 
@@ -191,63 +251,47 @@ instance EnvVertex_ vertex r plane => EnvVertex_ (vertex :+ extra) r plane where
   definingPlanes = definingPlanes . view core
   planesOf = planesOf . view core
 
-
--- -- | concat a list and a Non-empty into a NonEmpty
--- (<<>) :: [a] -> NonEmpty a -> NonEmpty a
--- xs <<> ys = case NonEmpty.nonEmpty xs of
---               Nothing  -> ys
---               Just xs' -> xs' <> ys
-
-
 --------------------------------------------------------------------------------
 
+-- | A Halfplane together with the plane h' that is cheaper outside of the given halfplane.
 type HalfPlane r plane = HalfPlaneF (VerticalOrLineEQ r) :+ Maybe plane
 
+-- | version of mapMaybe that takes a Nonempty as an input
 mapMaybe'   ::  (a -> Maybe b) -> NonEmpty a -> [b]
 mapMaybe' f = mapMaybe f . NonEmpty.toList
 
 
+-- | A traversal that associates each vertex on the boundary with its predecessor
+withPredecessors      :: IndexedTraversal1 v (ConvexPolygon v) (ConvexPolygon v') v v'
+withPredecessors p pg = reindexed (\i -> pg^?!vertexAt (i-1)) vertices p pg
 
-
--- convertHalfPlane                                            :: HalfPlaneF (LinePV 2 r)
---                                                             -> HalfPlaneF (VerticalOrLineEQ r)
--- convertHalfPlane = undefined
--- -- convertHalfPlane (HalfSpace _ l@(LinePV p v@(Vector2 x y))) = HalfSpace _ ( l)
--- --   where
--- --     l' = asGeneralLine l
--- --     q  = p .+^ Vector2 y (negate x) -- point
-
-
--- h = h'&halfSpaceSign %~ \s -> if q `intersects` h' then Positive else Negative
---   where
---     l  = asGernalLine $ h^.boundingHyperPlane
---     q  = case l of
---            VerticalLineThrough x    -> Point2 (x-1) 0
---            NonVertical (LineEQ _ b) -> Point2 0 (b+1)
---     h' = HalfSpace Positive l
-
-
-
-
-
--- | Given a triangular domain D, a plane h, and the \(n_h\) vertices in which
--- h participates, let \(C\) be the region in which h defines the
--- lower envelope. We compute the region \(C\cap D\).
+-- | Given a triangular domain D (whose sides s_i are tagged by planes
+-- h_i that intersect with h in s_i (if any)), a plane h, and the
+-- \(n_h\) vertices in which h participates, let \(C\) be the region
+-- in which h defines the lower envelope. We compute the region
+-- \(C\cap D\).
 --
 -- \(O(k \log k)\), where \(k\) is the total number of planes in the definers
 -- of the vertices. (In general position this would thus be at most \(2n_h\).
-computeCellIn             :: forall plane vertex corner r.
+computeCellIn             :: forall plane vertex corner side r.
                                    ( Plane_ plane r, Ord plane, Ord r, Fractional r
                                    , EnvVertex_ vertex r plane, Point_ corner 2 r
-                                   -- , Show plane, Show r, Show vertex, Show corner
+                                   , Show plane, Show r, Show vertex, Show corner, Show side
                                    )
-                          => Triangle corner
+                          => Triangle side corner
                           -> plane
-                          -> NonEmpty vertex -> Maybe (ConvexPolygon (Vertex' vertex r plane))
-computeCellIn domain h vs = fmap mkVertex <$> boundedCommonIntersection halfPlanes
+                          -> NonEmpty vertex
+                          -> Maybe (ConvexPolygon (BoundedVertex vertex r plane))
+computeCellIn domain h vs = iover withPredecessors mkVertex
+                         <$> boundedCommonIntersection halfPlanes
   where
     -- | For each relevant other plane h', define the halfplane where h is cheaper than h'
-    -- (and include the boundary of the trianlge)
+    -- (and include the boundary of the triangle). We tag each HalfPlane with the halfplane h'
+    -- that defines it.
+
+    -- FIXME: I guess we want to obtain the possible halfplane from the domain here
+    -- i.e. if the side of the domain already has a halfplane, we should select it
+    -- rather than just picking Nothing
     halfPlanes :: NonEmpty (HalfPlane r plane)
     halfPlanes = toNonEmpty ((:+ Nothing) <$> intersectingHalfPlanes domain)
               <> foldMap1 (NonEmpty.fromList . mapMaybe' asHalfPlane . planesOf) vs
@@ -275,14 +319,21 @@ computeCellIn domain h vs = fmap mkVertex <$> boundedCommonIntersection halfPlan
                     if evalAt q h < evalAt q h' then s else flipSign s
       in half' :+ Just h'
 
-    -- | look up the vertex associated with this particular location. (Or create an Extra)
-    -- vertex if no such point exists.
-    mkVertex            :: Point 2 r :+ HalfPlane r plane -> Vertex' vertex r plane
-    mkVertex (p :+ mh') = fromMaybe (Extra $ p :+ evalAt p h) $ do
-                            h' <- mh'^.extra
-                            m  <- verticesMap MonoidalMap.!? h'
-                            Original <$> m Map.!? p
+    -- | look up the vertex associated with this particular location.
+    -- Or create an extra vertex if no such point exists.
+    mkVertex                     :: Point 2 r :+ HalfPlane r plane
+                                 -> Point 2 r :+ HalfPlane r plane -> BoundedVertex vertex r plane
+    mkVertex u (p :+ (_ :+ mh')) = case mh' of
+       Nothing -> case u^.extra.extra of
+                    Nothing -> DomainCorner p (evalAt p h)
+                    Just ph -> EdgeIntersection p (evalAt p h) (Vector2 h ph)
 
+       Just h' -> case asProperVertex h' of
+                    Just vertex -> ProperVertex vertex
+                    Nothing     -> EdgeIntersection p (evalAt p h) (Vector2 h h')
+      where
+        asProperVertex h' = do m  <- verticesMap MonoidalMap.!? h'
+                               m Map.!? p
 
 -- | Given a bounded region D, and (a superset of) the set V of all
 -- vertices of all faces of the lower envelope that intersect
@@ -295,12 +346,12 @@ computeCellIn domain h vs = fmap mkVertex <$> boundedCommonIntersection halfPlan
 -- - the R_h regions are pairwise disjoint.
 --
 -- O(N \log N). where N is the total number of planes involved in all vertices of V.
-fromVertices        :: forall plane vertex corner r.
+fromVertices        :: forall plane vertex corner side r.
                        ( Plane_ plane r, Ord plane, Ord r, Fractional r
                        , EnvVertex_ vertex r plane, Point_ corner 2 r
-                       -- , Show plane, Show r, Show vertex, Show corner
+                       , Show plane, Show r, Show vertex, Show corner, Show side -- FIXME
                        )
-                    => Triangle corner -> Set vertex
+                    => Triangle side corner -> Set vertex
                     -> BoundedLowerEnvelope' vertex r plane
 fromVertices domain = imapMaybe (computeCellIn domain) . foldMap collect
   where
@@ -309,6 +360,7 @@ fromVertices domain = imapMaybe (computeCellIn domain) . foldMap collect
     collect v = foldMap (\h -> MonoidalMap.singleton h (NonEmpty.singleton v)) (planesOf v)
                -- note: this uses the Foldable instance on EndVertex; which
                -- essentially folds over the planes defining the vertex :)
+
 
 -- | Given a plane h, and a vector of planes, return the other two planes; not h.
 otherPlanes :: Eq plane => plane -> Vector 3 plane -> Vector 2 plane
@@ -321,54 +373,35 @@ otherPlanes h (Vector3 h1 h2 h3)
 
 --------------------------------------------------------------------------------
 
--- | Computes the vertifces that lie strictly inside the given triangle
+-- | Computes the vertifces that lie strictly inside the given CCW triangle
+--
+-- pre: the input triangle is CCW
 bruteForceVerticesIn        :: (  Plane_ plane r, Ord plane, Point_ corner 2 r
                                , Ord r, Fractional r, Foldable set)
-                            => Triangle corner -> set plane -> Set (EnvVertex r plane)
-bruteForceVerticesIn domain = Set.filter (`strictlyInside` domain) . bruteForceVertices
+                            => Triangle InOrExcluded corner
+                            -> set plane -> Set (EnvVertex r plane)
+bruteForceVerticesIn domain = Set.filter (`inDomain` domain) . bruteForceVertices
+
+-- | Test if the query point lies in the given domain.
+--
+-- pre: the domain must be a CCW triangle
+inDomain :: ( Point_ query 2 r
+            , Point_ corner 2 r, Ord r, Fractional r
+            ) => query -> Triangle InOrExcluded corner -> Bool
+inDomain q t = let t' = tagUpperSides t in case q `inTriangle` t' of
+    StrictlyInside     -> True
+    StrictlyOutside    -> False
+    OnBoundaryVertex _ -> False
+    OnBoundaryEdge i   -> isIncluded (t^?!edgeAt i)
+    -- the order in which we do the matches is important;
+    -- checking strictly inside/outside may require less precision
 
 
-strictlyInside            :: ( Point_ point 2 r
-                             , Triangle_ triangle corner
-                             , Point_ corner 2 r, Ord r, Num r)
-                          => point -> triangle -> Bool
-q `strictlyInside` domain = inTriangle q domain == Inside
-
---   all ((q^.asPoint) `intersects`) (intersectingHalfPlanes domain)
--- -- FIXME!!!
-  -- inPolygon q domain == Inside
-
-
--- inTriangle :: point -> triangle -> PointLocationResultWith (VertexIx triangle)
--- inTriangle = foldrMap1 id combine . imap inHalfSpace . intersectingHalfPlanes
---   where
---     combine x = \case
---       Inside -> x
---       Outside ->
-
---     Inside = Inside
---     combine Inside Outside =
-
-
-
--- -- | Test if a query point lies in a halfspace
--- inHalfSpace     :: (Point_ point d r, HalfSpace_ halfSpace d r, Ord r, Num r)
---                 => point -> halfSpace -> PointLocationResult
--- inHalfSpace q h = case q `onSideTest` (h^.boundingHyperPlane) of
---   LT -> _
---   EQ -> OnBoundary
---   GT -> _
-
--- -- inTriangle =
-
--- instance (Point_ corner 2 r
---          ) => HasInPolygon (Triangle corner) corner r where
---   inPolygon = inTriangle
-
-
-
-
-
+-- | Test whether we are an isIncluded
+isIncluded :: InOrExcluded -> Bool
+isIncluded = \case
+  Included -> True
+  Excluded -> False
 
 
 -- | Compute the vertices of the lower envelope of the input planes.
@@ -377,8 +410,8 @@ bruteForceVertices :: ( Plane_ plane r, Ord plane, Ord r, Fractional r, Foldable
 bruteForceVertices = withUniques mkVertex'
   where
     mkVertex' h1 h2 h3 hs = case vertexLocation3 h1 h2 h3 of
-      Just v@(Point3 x y z) -> case List.partition (\h -> verticalSideTest v h == GT) hs of
-        ([],nonGTs) -> let eqs = filter (\h -> verticalSideTest v h == EQ) nonGTs in
+      Just v@(Point3 x y z) -> case List.partition (\h -> verticalSideTest v h == PointAboveHyperPlane) hs of
+        ([],nonGTs) -> let eqs = filter (\h -> verticalSideTest v h == PointOnHyperPlane) nonGTs in
                          Set.singleton (EnvVertex h1 h2 h3 eqs (Point2 x y) z)
         _           -> mempty
       _      -> mempty
@@ -428,8 +461,3 @@ allZippers = \case
   (x:xs) -> Zipper [] x xs : [ Zipper (x:pref) y rest | Zipper pref y rest <- allZippers xs ]
 
 --------------------------------------------------------------------------------
-
-
--- TODO: this should go into MonoidalMap I guess
-instance Ord k => FilterableWithIndex k (MonoidalMap k)
-instance Ord k => WitherableWithIndex k (MonoidalMap k)

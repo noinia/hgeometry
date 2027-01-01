@@ -140,7 +140,7 @@ spec = describe "HyperPlane Tests" $ do
 
          prop "onside test NonVertical Hyperplanes i.e. lines) consitent " $
            \(h :: NonVerticalHyperPlane 2 R) (q :: Point 2 R) ->
-             q `verticalSideTest` h === onSideTestNonVertical q h
+             q `verticalSideTest` h === fromOrdering (onSideTestNonVertical q h)
 
          it "onside test NonVertical Hyperplanes i.e. lines) manual " $ do
            Point2 3 10 `onSideTestNonVertical` LineEQ 1 1 `shouldBe` GT
@@ -198,17 +198,17 @@ spec = describe "HyperPlane Tests" $ do
            \(q :: Point 2 R) (h :: NonVerticalHyperPlane 2 R) ->
              let y  = evalAt (projectPoint q) h
                  q' = q&yCoord .~ y+1
-             in (q' `verticalSideTest` h) `shouldBe` GT
+             in (q' `verticalSideTest` h) `shouldBe` PointAboveHyperPlane
          prop "nonVertical verticalsidetest means above (NonVHyperplane 3)" $
            \(q :: Point 3 R) (h :: NonVerticalHyperPlane 3 R) ->
              let z  = evalAt (projectPoint q) h
                  q' = q&zCoord .~ z+1
-             in (q' `verticalSideTest` h) `shouldBe` GT
+             in (q' `verticalSideTest` h) `shouldBe` PointAboveHyperPlane
          prop "nonVertical verticalsidetest means above LineEQ " $
            \(q :: Point 2 R) (h :: LineEQ R) ->
              let y  = evalAt (projectPoint q) h
                  q' = q&yCoord .~ y+1
-             in (q' `verticalSideTest` h) `shouldBe` GT
+             in (q' `verticalSideTest` h) `shouldBe` PointAboveHyperPlane
 
 
          -- prop "intersect nonvertical conistent" $
@@ -261,3 +261,13 @@ myHyp3 :: HyperPlane 2 R
 myHyp3 = hyperPlaneFromEquation $ Vector3 2 1 (-1)
 
 testz = Point2 0 2 `onHyperPlane` myHyp3
+
+
+----------------------------------------------------------------------------------
+
+
+fromOrdering :: Ordering -> NonVerticalSideTest
+fromOrdering = \case
+    LT -> PointBelowHyperPlane
+    GT -> PointAboveHyperPlane
+    EQ -> PointOnHyperPlane

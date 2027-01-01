@@ -11,11 +11,14 @@ module HGeometry.Boundary
   , PointLocationResult(..)
   , PointLocationResultWith(..)
   , asPointLocationResult
+  , fromPointLocationResultWith
   ) where
 
 import Control.Lens (iso,Iso)
 import HGeometry.Properties
--- import HGeometry.Transformation.Internal
+import Data.Bifunctor
+import Data.Bifoldable
+import Data.Bitraversable
 
 --------------------------------------------------------------------------------
 
@@ -54,15 +57,45 @@ instance Semigroup PointLocationResult where
 -- | Result of a query that asks if something is Inside a g, *on* the
 -- boundary of the g, or outside. This type allows us to provide some
 -- sort of proof for the claim.
-data PointLocationResultWith edge = StrictlyInside
-                                  | OnBoundaryEdge !edge
-                                  | StrictlyOutside
-                                  deriving (Show,Read,Eq,Functor)
+data PointLocationResultWith edge vertex = StrictlyInside
+                                         | OnBoundaryEdge !edge
+                                         | OnBoundaryVertex !vertex
+                                         | StrictlyOutside
+                                         deriving (Show,Read,Eq,Functor,Foldable,Traversable)
+
+instance Bifunctor PointLocationResultWith where
+  bimap f g = \case
+    StrictlyInside     -> StrictlyInside
+    OnBoundaryEdge x   -> OnBoundaryEdge (f x)
+    OnBoundaryVertex x -> OnBoundaryVertex (g x)
+    StrictlyOutside    -> StrictlyOutside
+
+instance Bifoldable PointLocationResultWith where
+  bifoldMap f g = \case
+    StrictlyInside     -> mempty
+    OnBoundaryEdge x   -> f x
+    OnBoundaryVertex x -> g x
+    StrictlyOutside    -> mempty
+
+instance Bitraversable PointLocationResultWith where
+  bitraverse f g = \case
+    StrictlyInside     -> pure StrictlyInside
+    OnBoundaryEdge x   -> OnBoundaryEdge <$> f x
+    OnBoundaryVertex x -> OnBoundaryVertex <$> g x
+    StrictlyOutside    -> pure StrictlyOutside
 
 
 -- | Forget on which edge the point was.
-asPointLocationResult :: PointLocationResultWith edge -> PointLocationResult
+asPointLocationResult :: PointLocationResultWith edge vertex -> PointLocationResult
 asPointLocationResult = \case
-  StrictlyInside   -> Inside
-  OnBoundaryEdge _ -> OnBoundary
-  StrictlyOutside  -> Outside
+  StrictlyInside     -> Inside
+  OnBoundaryEdge _   -> OnBoundary
+  OnBoundaryVertex _ -> OnBoundary
+  StrictlyOutside    -> Outside
+
+-- | If we are on the boundary, assume we are on the edge identified by the given e.
+fromPointLocationResultWith   :: e -> PointLocationResult -> PointLocationResultWith e v
+fromPointLocationResultWith e = \case
+  Inside     -> StrictlyInside
+  Outside    -> StrictlyOutside
+  OnBoundary -> OnBoundaryEdge e

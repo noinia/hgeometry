@@ -129,8 +129,8 @@ constructSubdivision e origs diags = fromPlaneGraph $ constructGraph e origs dia
 --
 --
 -- running time: \(O(n\log n)\)
-constructGraph          :: forall s polygon point r f.
-                           ( SimplePolygon_ polygon point r, Point_ point 2 r
+constructGraph          :: forall s polygon point edge r f.
+                           ( SimplePolygon_ polygon edge point r, Point_ point 2 r
                            , Foldable f, Ord r, Num r
                            )
                         => polygon

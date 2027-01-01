@@ -20,6 +20,7 @@ import           Data.Aeson (eitherDecodeFileStrict)
 import           Data.List.NonEmpty (NonEmpty(..))
 import           Data.Maybe (maybeToList)
 import           HGeometry.Kernel
+import qualified HGeometry.Triangle.VertexOnly as VertexOnly
 import           HGeometry.Number.Real.Rational
 import           HGeometry.Number.Real.Interval
 import           HGeometry.Polygon.Class
@@ -152,7 +153,8 @@ instance Arbitrary (SimplePolygon (Point 2 (RealNumber (p::Nat)))) where
 --------------------------------------------------------------------------------
 
 -- | Shifts the indices of the polygon to the left by n.
-rotateLeft      :: SimplePolygon_ simplePolygon point r => Int -> simplePolygon -> simplePolygon
+rotateLeft      :: SimplePolygon_ simplePolygon () point r
+                => Int -> simplePolygon -> simplePolygon
 rotateLeft n pg = uncheckedFromCCWPoints
                 $ toNonEmptyOf (ccwOuterBoundaryFrom (n `mod` numVertices pg)) pg
 
@@ -266,7 +268,7 @@ cutEars pg | isTriangle pg = []
     isEar i = let prev = pg^.outerBoundaryVertexAt ((i-1) `mod` n)
                   cur  = pg^.outerBoundaryVertexAt i
                   nxt  = pg^.outerBoundaryVertexAt ((i+1) `mod` n)
-                  triangle = Triangle prev cur nxt
+                  triangle = VertexOnly.Triangle prev cur nxt
               in ccw prev cur nxt == CCW -- left turn.
                  &&
                  allOf outerBoundary

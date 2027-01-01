@@ -16,6 +16,7 @@ import Data.Colour.SRGB (RGB(..))
 import Ipe.Value
 import Data.Text
 import Data.Traversable
+import qualified Data.List.NonEmpty as NonEmpty
 --------------------------------------------------------------------------------
 
 -- | Defines a color in Ipe. Colors are either RGB Values or Named
@@ -43,8 +44,9 @@ named = IpeColor . Named
 --------------------------------------------------------------------------------
 
 -- | All basic named colors
-basicNamedColors :: [IpeColor r]
-basicNamedColors = [ black
+basicNamedColors :: NonEmpty.NonEmpty (IpeColor r)
+basicNamedColors = NonEmpty.fromList
+                   [ black
                    , white
                    , red
                    , green

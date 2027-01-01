@@ -62,7 +62,7 @@ type instance Rendered (Svg model action) = [View () () model action]
 
 instance ( Point_ vertex 2 (NumType vertex)
          , ToMisoString (NumType vertex)
-         , SimplePolygon_ (SimplePolygonF f vertex) vertex (NumType vertex)
+         , SimplePolygon_ (SimplePolygonF f vertex) edge vertex (NumType vertex)
          ) => IsDrawable (Svg model action) (SimplePolygonF f vertex) where
   type AttrOf (Svg model action) (SimplePolygonF f vertex) = PathAttributes (NumType vertex)
   draw ats poly = [ Svg.dSimplePolygon poly (Svg.svgWriteAttrs $ apply ats)

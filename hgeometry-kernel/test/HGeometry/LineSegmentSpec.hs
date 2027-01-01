@@ -7,8 +7,8 @@ import Data.Ord (comparing)
 import HGeometry.Ext
 import HGeometry.Intersection
 import HGeometry.Number.Real.Rational
--- import HGeometry.Boundary
--- import HGeometry.Box
+import HGeometry.Boundary
+import Data.Void
 import HGeometry.LineSegment
 import HGeometry.HalfLine
 import Data.Maybe
@@ -269,6 +269,16 @@ test5 = OpenLineSegment (Point2 0 20) (Point2 200 20)
 vertSeg :: OpenLineSegment (Point 2 Int)
 vertSeg = OpenLineSegment (Point2 20 (-5)) (Point2 20 10)
 
+
+onSegmentSpec :: Spec
+onSegmentSpec = describe "onsegmentSpec" $ do
+                  prop "onSegment start" $
+                    \(seg :: ClosedLineSegment (Point 2 R)) ->
+                      (seg^.start) `onSegment` seg  === OnBoundaryVertex Start
+                  prop "onSegment start" $
+                    \(seg :: ClosedLineSegment (Point 2 R)) ->
+                      (seg^.end) `onSegment` seg  === OnBoundaryVertex End
+
 testI :: Spec
 testI = describe "some manual intersection tests" $ do
           it "manual intersection 12" $ (test1 `intersects` test2 ) `shouldBe` True
@@ -276,6 +286,8 @@ testI = describe "some manual intersection tests" $ do
           it "manual intersection 14" $ (test1 `intersects` test4 ) `shouldBe` False
           it "manual intersection 24" $ (test2 `intersects` test4 ) `shouldBe` True
           it "manual intersection 25" $ (test2 `intersects` test5 ) `shouldBe` False
+
+          onSegmentSpec
 
           it "contained open segments" $
             let
@@ -314,7 +326,7 @@ testI = describe "some manual intersection tests" $ do
           it "open ended segments; open endpoint on segment" $
             (test2 `intersects` vertSeg) `shouldBe` False
           it "open ended segments; endpointtest" $
-            (Point2 20 (0 :: Int) `onSegment` test2) `shouldBe` False
+            (Point2 20 (0 :: Int) `onSegment` test2) `shouldBe` StrictlyOutside
 
 
           describe "manual intersect with line" $ do
@@ -347,6 +359,9 @@ mySeg = LineSegment (AnEndPoint Open (Point2 0 0)) (AnEndPoint Closed (Point2 (-
 testQ = propOnSegment2Consistent' (Point2 0 (0 :: R)) mySeg
 
 propOnSegment2Consistent'       :: (Ord r, Fractional r, Show r)
-                               => Point 2 r -> LineSegment AnEndPoint (Point 2 r) -> (Bool, Bool)
+                               => Point 2 r -> LineSegment AnEndPoint (Point 2 r)
+                               -> ( PointLocationResultWith Void StartOrEnd
+                                  , PointLocationResultWith Void StartOrEnd
+                                  )
 propOnSegment2Consistent' q seg =
   (onSegment q seg, onSegment (liftPt q) (liftSeg seg :: LineSegment AnEndPoint _))

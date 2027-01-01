@@ -14,6 +14,7 @@ import Control.Lens
 import GHC.Generics (Generic)
 import HGeometry.Box.Intersection ()
 import HGeometry.Ext
+import HGeometry.Boundary
 import HGeometry.HalfLine
 import HGeometry.HalfSpace
 import HGeometry.HyperPlane.Class
@@ -147,9 +148,9 @@ intersectImpl       :: ( HyperPlane_ line 2 r
                     -> Maybe (LineLineSegmentIntersection lineSegment)
 l `intersectImpl` s = l `intersect` supportingLine s >>= \case
     Line_x_Line_Point p
-      | p `inPerpendicularSlab` s -> Just $ Line_x_LineSegment_Point p
-      | otherwise                 -> Nothing
-    Line_x_Line_Line _            -> Just $ Line_x_LineSegment_LineSegment s
+      | p `inPerpendicularSlab` s /= StrictlyOutside -> Just $ Line_x_LineSegment_Point p
+      | otherwise                                    -> Nothing
+    Line_x_Line_Line _                               -> Just $ Line_x_LineSegment_LineSegment s
     -- Note that a point p that lies (i) on the supporting line of s,
     -- and (ii) in the slab perpendicular to s must lie *on* s itself.
 {-# INLINE intersectImpl #-}
@@ -296,10 +297,10 @@ instance ( Point_ point 2 r, Num r,  Ord r
          ) => LineSegment endPoint point `IsIntersectableWith` LineSegment endPoint point where
   s `intersect` s' = supportingLine s `intersect` s' >>= \case
       Line_x_LineSegment_Point p
-        | p `inPerpendicularSlab` s    -> Just $ LineSegment_x_LineSegment_Point p
-        | otherwise                    -> Nothing
-      Line_x_LineSegment_LineSegment _ -> spanIn' s `intersect` spanIn' s' <&> \case
-        Interval_x_Interval_Point xy   -> LineSegment_x_LineSegment_Point $
+        | p `inPerpendicularSlab` s /= StrictlyOutside -> Just $ LineSegment_x_LineSegment_Point p
+        | otherwise                                    -> Nothing
+      Line_x_LineSegment_LineSegment _                 -> spanIn' s `intersect` spanIn' s' <&> \case
+        Interval_x_Interval_Point xy                   -> LineSegment_x_LineSegment_Point $
                                             xy^.extra._endPoint.asPoint
         Interval_x_Interval_Contained i -> mkIntersect i
         Interval_x_Interval_Partial i   -> mkIntersect i

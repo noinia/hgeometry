@@ -53,7 +53,7 @@ import HGeometry.Intersection
 import HGeometry.Line
 import HGeometry.Properties
 import HGeometry.Interval ()
-import HGeometry.LineSegment
+import HGeometry.LineSegment hiding (StartOrEnd(..))
 import HGeometry.Point
 import HGeometry.Algorithms.DivideAndConquer (mergeSortedListsBy)
 import Data.Coerce

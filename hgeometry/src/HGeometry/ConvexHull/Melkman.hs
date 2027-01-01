@@ -72,7 +72,7 @@ dequeTop idx = do
 -- | \( O(n) \) Convex hull of a simple polygon.
 --
 --   For algorithmic details see: <https://en.wikipedia.org/wiki/Convex_hull_of_a_simple_polygon>
-convexHull   :: forall polygon point r. (Polygon_ polygon point r, Ord r, Num r)
+convexHull   :: forall polygon point edge r. (Polygon_ polygon edge point r, Ord r, Num r)
              => polygon -> ConvexPolygon point
 convexHull pg = uncheckedFromCCWPoints . NonEmptyV.unsafeFromVector
               $ V.create $ runM (length vs) $ findStartingPoint 2

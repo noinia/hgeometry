@@ -86,13 +86,13 @@ randomEdges n vMax = do
 -- | Generate a random ConvexPolygon with @N@ vertices and a granularity of @vMax@.
 --
 -- \( O(n \log n) \)
-randomConvex                 :: (MonadState g m, RandomGen g)
-                             => Int -> Int -> m (ConvexPolygon (Point 2 Rational))
+randomConvex                 :: (MonadState g m, RandomGen g, Fractional r)
+                             => Int -> Int -> m (ConvexPolygon (Point 2 r))
 randomConvex n _vMax | n < 3 =
   error "HGeometry.Polygon.Convex.randomConvex: At least 3 edges are required."
 randomConvex n vMax         = do
   (v:|vs) <- NonEmpty.fromList . sortAround (origin :: Point 2 Int) <$> randomEdges n vMax
-  let theVertices = over coordinates ((/ realToFrac vMax) . realToFrac)
+  let theVertices = over coordinates (fromRational . (/ realToFrac vMax) . realToFrac)
                  <$> NonEmpty.scanl (\p u -> p .+^ (u^.vector)) v vs
       pRational = uncheckedFromCCWPoints theVertices
       Point c   = centroid pRational

@@ -1,7 +1,7 @@
 {-# LANGUAGE UndecidableInstances #-}
-{-# LANGUAGE BangPatterns #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE QuantifiedConstraints #-}
+{- HLINT ignore "Redundant bracket" -}
 --------------------------------------------------------------------------------
 -- |
 -- Module      :  HGeometry.Polygon.Simple.Type
@@ -127,7 +127,7 @@ instance VertexContainer f vertex => HasDarts' (SimplePolygonF f vertex) where
   type DartIx (SimplePolygonF f vertex) = PolygonDart
   type Dart   (SimplePolygonF f vertex) = ()
     -- for now edges don't store additional data.
-  dartAt u = \pUnitFUnit poly -> poly <$ indexed pUnitFUnit u ()
+  dartAt u pUnitFUnit poly = poly <$ indexed pUnitFUnit u ()
   numDarts = (2*) . numVertices
 
 instance VertexContainer f vertex
@@ -159,7 +159,7 @@ instance VertexContainer f vertex
 instance VertexContainer f vertex => HasEdges' (SimplePolygonF f vertex) where
   type Edge   (SimplePolygonF f vertex) = ()
   type EdgeIx (SimplePolygonF f vertex) = VertexIx (SimplePolygonF f vertex)
-  edgeAt u = \pUnitFUnit poly -> poly <$ indexed pUnitFUnit u ()
+  edgeAt u pUnitFUnit poly = poly <$ indexed pUnitFUnit u ()
   -- unclear whether we should use conjoined here.
   numEdges = numVertices
 
@@ -206,7 +206,7 @@ instance VertexContainer f vertex => DiGraph_ (SimplePolygonF f vertex) where
 
 instance VertexContainer f vertex => BidirGraph_ (SimplePolygonF f vertex) where
   twinOf (PolygonDart d i) = to . const $ PolygonDart (rev d) i
-  getPositiveDart _ e = PolygonDart Positive e
+  getPositiveDart _ = PolygonDart Positive
 
 --------------------------------------------------------------------------------
 

@@ -82,7 +82,7 @@ answerBatch planes queries = foldMap1 query queries
     sortedPlanes  = sortOn (evalAt q0 :: plane -> r) planes
 
     liesBelow       :: queryPoint -> plane -> Bool
-    q `liesBelow` h = verticalSideTest q h /= GT
+    q `liesBelow` h = verticalSideTest q h /= PointAboveHyperPlane
 
 --------------------------------------------------------------------------------
 

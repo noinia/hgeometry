@@ -19,6 +19,7 @@ module HGeometry.HyperPlane.Class
 
   , HyperPlaneFromPoints(..)
   , showPlaneEquation
+  , NonVerticalSideTest(..)
   ) where
 
 import Control.Lens hiding (snoc, cons, uncons, unsnoc)
@@ -33,6 +34,8 @@ import HGeometry.Vector
 import Prelude hiding (head, last)
 -- import HGeometry.Indexed
 import HGeometry.ByIndex
+import GHC.Generics(Generic)
+import Control.DeepSeq (NFData)
 
 --------------------------------------------------------------------------------
 
@@ -288,36 +291,51 @@ class HyperPlane_ hyperPlane d r => NonVerticalHyperPlane_ hyperPlane d r where
   -- Just (Vector2 (-1.5) (-2.0))
   hyperPlaneCoefficients :: Lens' hyperPlane (Vector d r)
 
-  -- | Test if a point q lies above a non-vertical hyperplane h (i.e. verticalSideTest q h
-  -- == GT), on the hyperplane (== EQ), or below (LT).
+  -- | Test if a point q lies above a non-vertical hyperplane h
   --
   -- >>> Point2 0 2 `verticalSideTest` myLineAsNV
-  -- EQ
+  -- PointOnHyperPlane
   -- >>> Point2 1 3 `verticalSideTest` myLineAsNV
-  -- EQ
+  -- PointOnHyperPlane
   -- >>> Point2 1 5 `verticalSideTest` myLineAsNV
-  -- GT
+  -- PointAboveHyperPlane
   -- >>> Point2 4 5 `verticalSideTest` myLineAsNV
-  -- LT
+  -- PointBelowHyperPlane
   --
   -- >>> Point2 0 1 `verticalSideTest` myOtherNVLine
-  -- GT
+  -- PointAboveHyperPlane
   -- >>> Point2 0 (-2) `verticalSideTest` myOtherNVLine
-  -- EQ
+  -- PointOnHyperPlane
   -- >>> Point2 1 (-3.5) `verticalSideTest` myOtherNVLine
-  -- EQ
+  -- PointOnHyperPlane
   -- >>> Point2 1 (-4) `verticalSideTest` myOtherNVLine
-  -- LT
+  -- PointBelowHyperPlane
   verticalSideTest   :: (1 <= d, Point_ point d r, Ord r, Num r)
-                     => point -> hyperPlane -> Ordering
+                     => point -> hyperPlane -> NonVerticalSideTest
   default verticalSideTest :: ( Point_ point d r
                               , Num r, Ord r
                               , 1 <= d
                               , (d-1) + 1 ~ d, d - 1 <= d, KnownNat (d-1) -- silly silly agian :(
                               , Has_ Metric_ d r
                               , Has_ Additive_ (d-1) r
-                              ) => point -> hyperPlane -> Ordering
-  verticalSideTest q h = (q^.dCoord) `compare` evalAt (projectPoint q :: Point (d-1) r) h
+                              ) => point -> hyperPlane -> NonVerticalSideTest
+  verticalSideTest q h = fromOrdering
+                       $ (q^.dCoord) `compare` evalAt (projectPoint q :: Point (d-1) r) h
+    where
+      fromOrdering = \case
+          LT -> PointBelowHyperPlane
+          GT -> PointAboveHyperPlane
+          EQ -> PointOnHyperPlane
+
+--------------------------------------------------------------------------------
+
+-- | The result of a vertical SideTest
+data NonVerticalSideTest = PointBelowHyperPlane
+                         | PointOnHyperPlane
+                         | PointAboveHyperPlane
+                         deriving (Show,Read,Eq,Ord,Generic)
+
+instance NFData NonVerticalSideTest
 
 --------------------------------------------------------------------------------
 -- * Helpers for (NonVertical) Planes in R^3.

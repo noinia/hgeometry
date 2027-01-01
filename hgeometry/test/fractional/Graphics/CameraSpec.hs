@@ -5,7 +5,7 @@ import HGeometry.Graphics.Camera
 import HGeometry.Point
 import HGeometry.Transformation
 import HGeometry.Box
-import HGeometry.Triangle (Triangle(..))
+import HGeometry.Triangle.VertexOnly (Triangle(..))
 import HGeometry.Vector
 import HGeometry.Instances ()
 import Test.Hspec

@@ -109,7 +109,7 @@ type Vtx r = (Int, Point 3 r :+ VertexAttributes 'Coloured)
 --
 -- maybe actually move this into the ply-writer, since both blender and the weird online
 -- viewer apparently could not deal well with non-triangular faces to begin with.
-triangulate'        :: (ConvexPolygon_ convexPolygon point r, Ord r, Num r)
+triangulate'        :: (ConvexPolygon_ convexPolygon edge point r, Ord r, Num r)
                     => (plane, convexPolygon)
                     -> NonEmpty (plane, ConvexPolygon point)
 triangulate' (h,pg) = fmap (\simple' -> (h, review _UncheckedConvexPolygon $
