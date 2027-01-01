@@ -172,7 +172,8 @@ mergeTest inFP = describe "Merging disjoint convex polygons" $ do
       [pg1,pg2] -> let (out,_,_) = Merge.merge pg1 (pg2 :: ConvexPolygon (Point 2 R) :+ _) in
                    goldenWith [osp|data/test-with-ipe/Polygon/Convex|]
                               (ipeContentGolden { name = inFP <> [osp|.out|]})
-                                [ iO $ defIO out & fill ?~ lightgreen
+                                [ iO $ defIO (out :: ConvexPolygon (Point 2 R))
+                                          & fill ?~ lightgreen
                                 , iO' pg1
                                 , iO' pg2
                                 ]

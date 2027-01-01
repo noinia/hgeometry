@@ -22,7 +22,7 @@ module HGeometry.Polygon.Convex.WithEdgeData
   , verifyConvex
   ) where
 
-import Data.Functor.Apply(WrappedApplicative(..))
+import Data.Functor.Apply(WrappedApplicative(..), MaybeApply (..))
 import           Control.DeepSeq (NFData)
 import           Control.Lens hiding (holes)
 import           Data.Foldable1
@@ -138,8 +138,16 @@ instance ( forall edge a b. HasVertices (SimplePolygonF f edge a) (SimplePolygon
          ) => Bifoldable1 (ConvexPolygonF f) where
   bifoldMap1 f g (MkConvex pg) = foldMapOf vertices g pg <> foldMapOf edges1 f pg
 
-edges1 :: IndexedTraversal1 (EdgeIx graph) graph graph' (Edge graph) (Edge graph')
-edges1 = undefined
+-- | use edges to implement an IndexedTraversal1
+--
+-- pre: edges is non-empty
+edges1          :: forall graph graph'. HasEdges graph graph'
+                => IndexedTraversal1 (EdgeIx graph) graph graph' (Edge graph) (Edge graph')
+edges1 peFe' gr = case runMaybeApply (edges peGe' gr) of
+                    Left res -> res
+                    Right _  -> error "edges1. empty traversal"
+  where
+    peGe' = rmap (MaybeApply . Left) peFe'
 
 instance ( forall edge a b. HasVertices (SimplePolygonF f edge a) (SimplePolygonF f edge b)
          , forall v    a b. HasEdges    (SimplePolygonF f a    v) (SimplePolygonF f b    v)
@@ -379,3 +387,75 @@ instance ( VertexContainer f vertex, Point_ vertex 2 r
   pointInteriorTo = pointInteriorTo . getImpl
 
 --------------------------------------------------------------------------------
+
+
+
+-- -- data EmptyOrNonEmpty = Empty_ | NonEmpty_
+
+
+-- -- type family Foo (x :: EmptyOrNonEmpty) a where
+-- --   Foo Empty_    a = Applicative a
+-- --   Foo NonEmpty_ a = Apply a
+
+
+-- data GetterOrLens = Getter_ | Lens_
+
+-- data Blah a = Blah Int a deriving (Show)
+-- data Bloe a = Bloe Int a deriving (Show)
+
+-- type family MyConstraint gl f where
+--   MyConstraint Getter_ f = (Contravariant f)
+--   MyConstraint Lens_   f = ()
+
+-- type family MyFunction gl f a b where
+--   MyFunction Getter_ f a a = a -> f a
+--   MyFunction Lens_   f a b = a -> f b
+
+-- type family MyResult gl a b where
+--   MyResult Getter_ a a = a
+--   MyResult Lens_   a b = b
+
+
+-- class MyField t where
+--   type T t :: GetterOrLens
+--   type T t = Lens_
+--   myField :: forall a b.
+--              forall f. (Functor f, MyConstraint (T t) f)
+--           => MyFunction (T t) f a b
+--           -> t a -> f (t b)
+--    -- so only non-type changing lens for now
+
+-- instance MyField Blah where
+--   myField f (Blah i x) = Blah i <$> f x
+
+-- instance MyField Bloe where
+--   type T Bloe = Getter_
+--   myField f s@(Bloe _ x) = s <$ f x
+
+-- test :: Blah String
+-- test = (Blah 5 "blerh") & myField %~ (++ "bleh")
+
+
+-- -- test2 = (Bloe 5 "blerh") & myField %~ (++ "bleh")
+
+-- test3 :: String
+-- test3 = (Bloe 5 "blerh") ^. myField
+
+
+
+-- Getter    = (Contravariant f, Functor f)    => (a -> f a) -> s -> f s
+-- Lens      = Functor f                       => (a -> f b) -> s -> f t
+
+
+
+
+
+
+-- Traversal = Applicative f                   => (a -> f b) -> s -> f t
+-- Fold      = Contravariant f, Applicative f) => (a -> f a) -> s -> f s
+
+-- IndexedFold      = (Indexable i p, Contravariant f, Applicative f) => p a (f a) -> s -> f s
+-- IndexedTraversal = (Indexable i p,                  Applicative f) => p a (f b) -> s -> f t
+
+
+-- Prism            = (Choice p, Applicative f)                       => p a (f b) -> p s (f t)
